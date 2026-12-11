@@ -67,7 +67,7 @@ export function supabaseRepo(url: string, anonKey: string): Repo {
       const { data: auth } = await sb.auth.getUser();
       const [profile, cards, settings, customs, usage, programs] = await Promise.all([
         sb.from("profiles").select("name, goal").maybeSingle(),
-        sb.from("user_cards").select("id, card_id, nickname, custom_name, fee_override, program_override, points_balance, anniversary_mmdd").order("id"),
+        sb.from("user_cards").select("*").order("id"),
         sb.from("benefit_settings").select("user_card_id, benefit_key, included, amount_override, reset_mmdd"),
         sb.from("custom_benefits").select("user_card_id, benefit_key, name, amount, frequency, category, description"),
         sb.from("benefit_usage").select("user_card_id, benefit_key, year, period, amount"),
@@ -80,8 +80,10 @@ export function supabaseRepo(url: string, anonKey: string): Repo {
           name: p?.name || (auth.user?.user_metadata?.name as string | undefined) || "",
           goal: p?.goal ?? "economy_travel",
         },
-        cards: ((cards.data ?? []) as CardRow[]).map((c) => ({
+        cards: ((cards.data ?? []) as (CardRow & { user_id?: string; created_at?: string })[]).map(({ user_id: _u, created_at: _c, ...c }) => ({
           ...c,
+          anniversary_mmdd: c.anniversary_mmdd ?? null,
+          image_data: c.image_data ?? null,
           id: Number(c.id),
           fee_override: num(c.fee_override),
           points_balance: Number(c.points_balance),

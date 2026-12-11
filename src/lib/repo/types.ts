@@ -10,6 +10,8 @@ export interface CardRow {
   points_balance: number;
   /** First day of the card's anniversary benefit year, "MM-DD". */
   anniversary_mmdd: string | null;
+  /** Small JPEG data URL of the user's own photo of the card, if they added one. */
+  image_data?: string | null;
 }
 
 export interface SettingRow {

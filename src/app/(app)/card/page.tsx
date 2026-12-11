@@ -11,6 +11,7 @@ import { getProgram } from "@/lib/catalog/programs";
 import { YearPicker } from "@/components/YearPicker";
 import { Bar } from "@/components/Bar";
 import { PeriodCells } from "@/components/PeriodCells";
+import { CardArt } from "@/components/CardArt";
 import { ActionForm } from "@/components/ActionForm";
 import { addCustomBenefit, deleteCustomBenefit, setBenefitSetting, updatePoints } from "@/lib/mutations";
 import { MonthDayPicker } from "@/components/MonthDayPicker";
@@ -46,10 +47,13 @@ function CardPage() {
   return (
     <>
       <div className="page-head">
-        <div>
-          <div className="issuer">{card.issuer || "Custom card"}</div>
-          <h1>{card.displayName}</h1>
-          {card.nickname && <small>{card.catalogName}</small>}
+        <div className="with-art" style={{ gap: 22 }}>
+          <CardArt cardId={card.cardId} seed={card.id} image={card.image} width={132} label={card.catalogName} />
+          <div>
+            <div className="issuer">{card.issuer || "Custom card"}</div>
+            <h1>{card.displayName}</h1>
+            {card.nickname && <small>{card.catalogName}</small>}
+          </div>
         </div>
         <YearPicker year={year} basePath="/card/" extra={`id=${card.id}&`} />
       </div>

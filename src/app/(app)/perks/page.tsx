@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useData } from "@/components/DataProvider";
 import { listUserCards } from "@/lib/resolve";
+import { CardArt } from "@/components/CardArt";
 import { classifyPerk, PERK_GROUP_LABELS, PERK_GROUP_ORDER } from "@/lib/perks";
 
 export default function PerksPage() {
@@ -37,8 +38,13 @@ export default function PerksPage() {
                 {rows.map((r) => (
                   <tr key={r.card.id}>
                     <td style={{ width: "28%" }}>
-                      <Link href={`/card/?id=${r.card.id}`}>{r.card.displayName}</Link>
-                      <div className="issuer">{r.card.issuer}</div>
+                      <div className="with-art">
+                        <CardArt cardId={r.card.cardId} seed={r.card.id} image={r.card.image} width={44} />
+                        <div>
+                          <Link href={`/card/?id=${r.card.id}`}>{r.card.displayName}</Link>
+                          <div className="issuer">{r.card.issuer}</div>
+                        </div>
+                      </div>
                     </td>
                     <td>
                       <ul className="plain">

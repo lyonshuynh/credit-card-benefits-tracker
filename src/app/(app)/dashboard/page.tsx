@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useData } from "@/components/DataProvider";
 import { BeforeItResets, type ResetItem } from "@/components/BeforeItResets";
+import { CardArt } from "@/components/CardArt";
 import { cardYearViews, currentPeriodStates, programCppOverrides } from "@/lib/resolve";
 import { CATEGORY_LABELS, expiringNow, round } from "@/lib/benefits";
 import { getProgram } from "@/lib/catalog/programs";
@@ -55,7 +56,7 @@ function Dashboard() {
 
   const resetItems: ResetItem[] = isCurrentYear
     ? currentPeriodStates(data, today).flatMap((v) =>
-        expiringNow(v.states, today).map((e) => ({ ...e, userCardId: v.card.id, cardName: v.card.displayName })),
+        expiringNow(v.states, today).map((e) => ({ ...e, userCardId: v.card.id, cardName: v.card.displayName, cardId: v.card.cardId, cardImage: v.card.image })),
       )
     : [];
   const soonWindow = 30;
@@ -203,11 +204,14 @@ function Dashboard() {
         <div>
           {views.map((v) => (
             <div className="cardrow" key={v.card.id}>
-              <div>
-                <Link href={`/card/?id=${v.card.id}&year=${year}`} className="name">
-                  {v.card.displayName}
-                </Link>
-                <div className="issuer">{usd(v.summary.annualFee)} fee</div>
+              <div className="with-art">
+                <CardArt cardId={v.card.cardId} seed={v.card.id} image={v.card.image} width={56} />
+                <div>
+                  <Link href={`/card/?id=${v.card.id}&year=${year}`} className="name">
+                    {v.card.displayName}
+                  </Link>
+                  <div className="issuer">{usd(v.summary.annualFee)} fee</div>
+                </div>
               </div>
               <div className="bar">
                 <span style={{ width: `${pct(v.summary.used, v.summary.includedValue)}%` }} />

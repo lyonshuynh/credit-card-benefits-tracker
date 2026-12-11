@@ -5,10 +5,13 @@ import { useData } from "./DataProvider";
 import { usd } from "@/lib/format";
 import { prettyDate } from "@/lib/dates";
 import type { ExpiringItem } from "@/lib/benefits";
+import { CardArt } from "./CardArt";
 
 export interface ResetItem extends ExpiringItem {
   userCardId: number;
   cardName: string;
+  cardId: string;
+  cardImage: string | null;
 }
 
 const itemKey = (i: ResetItem) => `${i.userCardId}|${i.benefitKey}|${i.year}|${i.periodIndex}`;
@@ -81,6 +84,9 @@ export function BeforeItResets({ items }: { items: ResetItem[] }) {
                   onChange={(e) => toggle(it, e.target.checked)}
                   aria-label={`Mark ${it.benefitName} on ${it.cardName} as used`}
                 />
+                <span style={{ marginTop: 3 }}>
+                  <CardArt cardId={it.cardId} seed={it.userCardId} image={it.cardImage} width={26} />
+                </span>
                 <span className="what">
                   <span>
                     <span className="name">{it.benefitName}</span>

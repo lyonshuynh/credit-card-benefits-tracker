@@ -8,6 +8,7 @@ import { cardYearViews } from "@/lib/resolve";
 import { usd, yearFromParam } from "@/lib/format";
 import { YearPicker } from "@/components/YearPicker";
 import { Bar } from "@/components/Bar";
+import { CardArt } from "@/components/CardArt";
 
 export default function Page() {
   return (
@@ -38,8 +39,13 @@ function CardsPage() {
       <div className="grid two">
         {views.map((v) => (
           <Link key={v.card.id} href={`/card/?id=${v.card.id}&year=${year}`} className="panel card-tile">
-            <div className="issuer">{v.card.issuer || "Custom"}</div>
-            <h2>{v.card.displayName}</h2>
+            <div className="with-art" style={{ marginBottom: 12 }}>
+              <CardArt cardId={v.card.cardId} seed={v.card.id} image={v.card.image} width={96} />
+              <div>
+                <div className="issuer">{v.card.issuer || "Custom"}</div>
+                <h2 style={{ margin: 0 }}>{v.card.displayName}</h2>
+              </div>
+            </div>
             <Bar used={v.summary.used} total={v.summary.includedValue} />
             <p style={{ marginTop: 8 }}>
               <span className="num">{usd(v.summary.used)}</span> used of{" "}
