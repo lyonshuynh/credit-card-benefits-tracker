@@ -10,6 +10,8 @@ import { PROGRAMS } from "@/lib/catalog/programs";
 import { GOAL_LABELS } from "@/lib/advice";
 import { usd } from "@/lib/format";
 import { ActionForm } from "@/components/ActionForm";
+import { MonthDayPicker } from "@/components/MonthDayPicker";
+import { endFromStart, labelMd } from "@/lib/dates";
 import { addCard, changePassword, removeCard, updateCard, updateProfile } from "@/lib/mutations";
 
 export default function Page() {
@@ -49,6 +51,8 @@ function SettingsPage() {
                 <strong style={{ color: "var(--ink)" }}>{c.displayName}</strong>{" "}
                 <small>
                   {c.issuer} · {usd(c.annualFee)} fee
+                  {c.anniversary && ` · anniversary credits expire ${labelMd(endFromStart(c.anniversary))}`}
+                  {c.benefits.some((b) => b.needsAnniversary) && " · set anniversary date"}
                 </small>
               </summary>
               <ActionForm mutate={updateCard} submitLabel="Save">
@@ -74,6 +78,15 @@ function SettingsPage() {
                     <input name="pointsBalance" type="number" min={0} defaultValue={c.pointsBalance} />
                   </label>
                 </div>
+                <label>
+                  Card anniversary benefits expire on
+                  <MonthDayPicker prefix="annivEnd" value={c.anniversary ? endFromStart(c.anniversary) : null} />
+                </label>
+                <small style={{ display: "block", marginBottom: 10 }}>
+                  Used by credits that reset on your account anniversary (e.g. Sapphire hotel/travel credit, Venture X travel
+                  credit, free night awards). If your credit expires 11/4, pick Nov 4.
+                  {c.benefits.some((b) => b.needsAnniversary) && " Some of this card’s benefits are waiting on this date."}
+                </small>
                 {c.isCustom && (
                   <label>
                     Rewards program

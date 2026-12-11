@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { benefitYearState, expiringNow, periodsFor, summarizeCard, type ResolvedBenefit } from "@/lib/benefits";
 import { CARDS } from "@/lib/catalog/cards";
 import { PROGRAMS } from "@/lib/catalog/programs";
+import { JAN_1 } from "@/lib/dates";
+import type { BenefitDef } from "@/lib/catalog/types";
+
+const rb = (d: BenefitDef, over: Partial<ResolvedBenefit> = {}): ResolvedBenefit => ({ ...d, included: true, custom: false, reset: JAN_1, resetSource: "calendar", ...over });
 
 const b = (over: Partial<ResolvedBenefit>): ResolvedBenefit => ({
   key: "x",
@@ -11,6 +15,8 @@ const b = (over: Partial<ResolvedBenefit>): ResolvedBenefit => ({
   category: "dining",
   included: true,
   custom: false,
+  reset: JAN_1,
+  resetSource: "calendar",
   ...over,
 });
 
@@ -36,20 +42,20 @@ describe("benefitYearState", () => {
   it("respects periodAmounts (Uber December bonus)", () => {
     const plat = CARDS.find((c) => c.id === "amex-platinum")!;
     const uber = plat.benefits.find((x) => x.key === "uber-cash")!;
-    const s = benefitYearState({ ...uber, included: true, custom: false }, 2026, {});
+    const s = benefitYearState(rb(uber), 2026, {});
     expect(s.available).toBe(200);
   });
 
   it("prorates benefits with end dates (Lyft through Sep 2027)", () => {
     const csr = CARDS.find((c) => c.id === "chase-sapphire-reserve")!;
-    const lyft = { ...csr.benefits.find((x) => x.key === "lyft")!, included: true, custom: false };
+    const lyft = rb(csr.benefits.find((x) => x.key === "lyft")!);
     expect(benefitYearState(lyft, 2027, {}).available).toBe(90);
     expect(benefitYearState(lyft, 2028, {}).available).toBe(0);
   });
 
   it("starts benefits mid-year (Airbnb Experiences from Oct 2026)", () => {
     const plat = CARDS.find((c) => c.id === "amex-platinum")!;
-    const ab = { ...plat.benefits.find((x) => x.key === "airbnb-experiences")!, included: true, custom: false };
+    const ab = rb(plat.benefits.find((x) => x.key === "airbnb-experiences")!);
     expect(benefitYearState(ab, 2025, {}).available).toBe(0);
     expect(benefitYearState(ab, 2026, {}).available).toBe(250);
   });
@@ -92,5 +98,38 @@ describe("catalog integrity", () => {
         if (x.periodAmounts) expect(x.periodAmounts).toHaveLength(12);
       }
     }
+  });
+});
+
+describe("benefit years that don't follow the calendar", () => {
+  const nov5 = { month: 10, day: 5 };
+
+  it("files a Nov 5 reset under the calendar year it mostly overlaps", () => {
+    const s = benefitYearState(b({ frequency: "annual", amount: 100, reset: nov5, resetSource: "anniversary" }), 2026, {});
+    expect(s.start).toBe("2025-11-05");
+    expect(s.end).toBe("2026-11-04");
+    expect(s.periods[0].label).toBe("ends Nov 4");
+  });
+
+  it("files a Mar 1 reset under its starting year, ending on Feb 28/29", () => {
+    const mar1 = { month: 2, day: 1 };
+    expect(benefitYearState(b({ frequency: "annual", reset: mar1 }), 2027, {}).end).toBe("2028-02-29");
+    expect(benefitYearState(b({ frequency: "annual", reset: mar1 }), 2026, {}).end).toBe("2027-02-28");
+  });
+
+  it("splits anniversary years into shifted sub-periods, clamping short months", () => {
+    const jan31 = { month: 0, day: 31 };
+    const p = periodsFor("monthly", 2026, jan31);
+    expect(p[0].start.toISOString().slice(0, 10)).toBe("2026-01-31");
+    expect(p[0].end.toISOString().slice(0, 10)).toBe("2026-02-27");
+    expect(p[1].start.toISOString().slice(0, 10)).toBe("2026-02-28");
+    expect(p[11].end.toISOString().slice(0, 10)).toBe("2027-01-30");
+  });
+
+  it("reports the real expiry in 'use before it resets'", () => {
+    const s = benefitYearState(b({ frequency: "annual", amount: 100, reset: nov5 }), 2027, {});
+    const items = expiringNow([s], new Date(Date.UTC(2026, 11, 10)));
+    expect(items[0].end).toBe("2027-11-04");
+    expect(items[0].year).toBe(2027);
   });
 });

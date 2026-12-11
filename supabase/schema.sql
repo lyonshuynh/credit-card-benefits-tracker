@@ -18,6 +18,7 @@ create table if not exists public.user_cards (
   fee_override numeric,
   program_override text,
   points_balance bigint not null default 0 check (points_balance >= 0),
+  anniversary_mmdd text check (anniversary_mmdd is null or anniversary_mmdd ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'),
   created_at timestamptz not null default now()
 );
 create index if not exists user_cards_user_idx on public.user_cards(user_id);
@@ -28,6 +29,7 @@ create table if not exists public.benefit_settings (
   benefit_key text not null,
   included boolean,
   amount_override numeric check (amount_override is null or amount_override >= 0),
+  reset_mmdd text check (reset_mmdd is null or reset_mmdd ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'),
   primary key (user_card_id, benefit_key)
 );
 

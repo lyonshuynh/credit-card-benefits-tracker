@@ -70,6 +70,48 @@ export const PROGRAMS: ProgramDef[] = [
     tips: ["SkyMiles don't expire; there's no penalty for waiting for a good sale."],
   },
   {
+    id: "bilt",
+    name: "Bilt Rewards",
+    unit: "points",
+    baselineCpp: 2.2,
+    baselineSource: "TPG monthly valuation, Nov 2026",
+    options: [
+      { key: "transfer-hyatt", name: "Transfer to World of Hyatt (1:1)", cppLow: 1.7, cppHigh: 3.0, effort: "medium", goals: ["hotels", "premium_travel"], description: "Same standout hotel partner as Chase, at 1:1." },
+      { key: "transfer-air", name: "Transfer to airline partners (Flying Blue, Aeroplan, Alaska, Virgin, Turkish, United and more)", cppLow: 1.4, cppHigh: 3.5, effort: "high", goals: ["premium_travel", "economy_travel"], description: "20+ partners. Watch for Bilt's monthly Rent Day transfer bonuses." },
+      { key: "bilt-travel", name: "Bilt Travel portal or home down payment", cppLow: 1.5, cppHigh: 1.5, effort: "low", goals: ["economy_travel", "hotels", "simple_cash"], description: "About 1.5¢/pt per NerdWallet (Dec 2026). Simple fixed-value option." },
+      { key: "housing", name: "Statement credit", cppLow: 0.55, cppHigh: 0.55, effort: "low", goals: ["simple_cash"], description: "About 0.55¢/pt. Transfers or the portal are worth several times more." },
+    ],
+    tips: [
+      "Rent Day (the 1st of each month) often brings transfer bonuses; time big transfers for it.",
+      "Bilt Cash is a separate currency from Bilt Points; this page values points only.",
+    ],
+  },
+  {
+    id: "marriott",
+    name: "Marriott Bonvoy",
+    unit: "points",
+    baselineCpp: 0.75,
+    baselineSource: "TPG monthly valuation, Aug 2026",
+    options: [
+      { key: "stays", name: "Award nights (5th night free on 5-night stays)", cppLow: 0.6, cppHigh: 1.1, effort: "medium", goals: ["hotels", "simple_cash", "economy_travel", "premium_travel"], description: "Dynamic pricing: compare points vs. cash per night. Booking 5 nights charges for 4." },
+      { key: "topoff-cert", name: "Top off a Free Night Award with points", cppLow: 0.8, cppHigh: 1.2, effort: "low", goals: ["hotels"], description: "Add up to 15,000 points to a certificate to reach a pricier hotel." },
+      { key: "air-transfer", name: "Transfer to airlines (3:1, +5k bonus per 60k)", cppLow: 0.5, cppHigh: 0.9, effort: "high", goals: ["premium_travel", "economy_travel"], description: "Usually poor value; only useful to top off an airline account." },
+      { key: "gift", name: "Gift cards / merchandise", cppLow: 0.3, cppHigh: 0.5, effort: "low", goals: ["simple_cash"], description: "Very low value." },
+    ],
+    tips: ["Points expire after 24 months without account activity.", "If you own Marriott Vacation Club points, compare their cost per night before spending Bonvoy points."],
+  },
+  {
+    id: "frontier",
+    name: "Frontier Miles",
+    unit: "miles",
+    baselineCpp: 1.0,
+    baselineSource: "Rule-of-thumb estimate; no verified current valuation",
+    options: [
+      { key: "awards", name: "Frontier award flights", cppLow: 0.8, cppHigh: 1.5, effort: "medium", goals: ["economy_travel", "simple_cash", "premium_travel", "hotels"], description: "Dynamic pricing. Cardholders skip the award redemption fee; bags and seats still cost extra." },
+    ],
+    tips: ["Frontier miles can be pooled with family members' accounts."],
+  },
+  {
     id: "custom",
     name: "Other program",
     unit: "points",

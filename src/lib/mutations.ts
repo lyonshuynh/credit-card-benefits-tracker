@@ -3,6 +3,7 @@ import { PROGRAMS } from "./catalog/programs";
 import { PERIODS_PER_YEAR } from "./benefits";
 import type { BenefitCategory, Frequency, Goal } from "./catalog/types";
 import type { Repo } from "./repo/types";
+import { formatMmdd, startFromEnd, daysInMonth } from "./dates";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -13,6 +14,17 @@ const num = (f: FormData, k: string) => {
   const n = Number(v.replace(/[$,]/g, ""));
   return Number.isFinite(n) ? n : null;
 };
+/** Reads month/day selects named `${prefix}Month` / `${prefix}Day` holding an expiry (last) date, returns the reset "MM-DD". */
+function resetFromEndFields(f: FormData, prefix: string): string | null | "invalid" {
+  const m = str(f, `${prefix}Month`);
+  const d = str(f, `${prefix}Day`);
+  if (!m && !d) return null;
+  const month = Number(m) - 1;
+  const day = Number(d);
+  if (!(month >= 0 && month <= 11) || !(day >= 1 && day <= daysInMonth(month))) return "invalid";
+  return formatMmdd(startFromEnd({ month, day }));
+}
+
 const GOALS: Goal[] = ["premium_travel", "economy_travel", "hotels", "simple_cash"];
 const FREQS = Object.keys(PERIODS_PER_YEAR) as Frequency[];
 const CATS: BenefitCategory[] = ["travel", "hotel", "airline", "dining", "rideshare", "entertainment", "shopping", "wellness", "membership", "other"];
@@ -59,6 +71,7 @@ export function addCard(repo: Repo, f: FormData) {
       fee_override: custom ? num(f, "fee") ?? 0 : null,
       program_override: custom ? "custom" : null,
       points_balance: 0,
+      anniversary_mmdd: null,
     });
     return { ok: "Card added." };
   });
@@ -67,7 +80,10 @@ export function addCard(repo: Repo, f: FormData) {
 export function updateCard(repo: Repo, f: FormData) {
   return attempt(async () => {
     const program = str(f, "programId");
+    const anniversary = resetFromEndFields(f, "annivEnd");
+    if (anniversary === "invalid") return { error: "Pick a valid anniversary month and day." };
     await repo.updateCard(Number(f.get("userCardId")), {
+      anniversary_mmdd: anniversary,
       nickname: str(f, "nickname"),
       fee_override: num(f, "fee"),
       points_balance: Math.max(0, Math.round(num(f, "pointsBalance") ?? 0)),
@@ -96,7 +112,16 @@ export function updatePoints(repo: Repo, f: FormData) {
 export function setBenefitSetting(repo: Repo, f: FormData) {
   return attempt(async () => {
     const amount = num(f, "amount");
+    const mode = str(f, "resetMode");
+    let reset: string | null = null;
+    if (mode === "calendar") reset = "01-01";
+    else if (mode === "custom") {
+      const r = resetFromEndFields(f, "resetEnd");
+      if (r === null || r === "invalid") return { error: "Pick the month and day this benefit expires." };
+      reset = r;
+    }
     await repo.upsertSetting({
+      reset_mmdd: reset,
       user_card_id: Number(f.get("userCardId")),
       benefit_key: str(f, "benefitKey"),
       included: f.get("included") === "on",

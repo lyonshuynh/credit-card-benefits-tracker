@@ -67,8 +67,8 @@ export function supabaseRepo(url: string, anonKey: string): Repo {
       const { data: auth } = await sb.auth.getUser();
       const [profile, cards, settings, customs, usage, programs] = await Promise.all([
         sb.from("profiles").select("name, goal").maybeSingle(),
-        sb.from("user_cards").select("id, card_id, nickname, custom_name, fee_override, program_override, points_balance").order("id"),
-        sb.from("benefit_settings").select("user_card_id, benefit_key, included, amount_override"),
+        sb.from("user_cards").select("id, card_id, nickname, custom_name, fee_override, program_override, points_balance, anniversary_mmdd").order("id"),
+        sb.from("benefit_settings").select("user_card_id, benefit_key, included, amount_override, reset_mmdd"),
         sb.from("custom_benefits").select("user_card_id, benefit_key, name, amount, frequency, category, description"),
         sb.from("benefit_usage").select("user_card_id, benefit_key, year, period, amount"),
         sb.from("program_settings").select("program_id, cpp"),

@@ -13,6 +13,8 @@ import { Bar } from "@/components/Bar";
 import { PeriodCells } from "@/components/PeriodCells";
 import { ActionForm } from "@/components/ActionForm";
 import { addCustomBenefit, deleteCustomBenefit, setBenefitSetting, updatePoints } from "@/lib/mutations";
+import { MonthDayPicker } from "@/components/MonthDayPicker";
+import { endFromStart, labelMd, prettyDate } from "@/lib/dates";
 
 export default function Page() {
   return (
@@ -93,7 +95,14 @@ function CardPage() {
                   <span className="tag grey">{FREQUENCY_LABELS[b.frequency]}</span>
                   <span className="tag grey">{CATEGORY_LABELS[b.category]}</span>
                   {b.enrollmentRequired && <span className="tag warn">Enrollment</span>}
-                  {b.cardmemberYear && <span className="tag">Anniversary year</span>}
+                  {b.resetSource !== "calendar" && (
+                    <span className="tag">Expires {labelMd(endFromStart(b.reset))} each year</span>
+                  )}
+                  {b.needsAnniversary && (
+                    <Link href="/settings/" className="tag warn">
+                      Resets on card anniversary: set it
+                    </Link>
+                  )}
                   {b.estimatedValue && <span className="tag">Estimated value</span>}
                   {b.custom && <span className="tag">Custom</span>}
                   {!b.included && <span className="tag grey">Not counted</span>}
@@ -102,9 +111,16 @@ function CardPage() {
                       <small>{b.description}</small>
                     </div>
                   )}
+                  {b.resetSource !== "calendar" && (
+                    <div>
+                      <small>
+                        This benefit year: {prettyDate(s.start)} – {prettyDate(s.end)}
+                      </small>
+                    </div>
+                  )}
                   {b.validUntil && (
                     <div>
-                      <small>Ends {b.validUntil}</small>
+                      <small>Benefit ends {prettyDate(b.validUntil)}</small>
                     </div>
                   )}
                 </div>
@@ -128,8 +144,26 @@ function CardPage() {
                     Value per {PERIOD_WORD[b.frequency] ?? "period"} ($)
                     <input name="amount" type="number" step="0.01" min={0} placeholder={String(b.amount)} style={{ width: 120 }} />
                   </label>
+                  <label>
+                    Benefit year
+                    <select name="resetMode" defaultValue={b.resetSource === "custom" ? "custom" : "default"} style={{ width: 230 }}>
+                      <option value="default">
+                        {b.cardmemberYear
+                          ? card.anniversary
+                            ? `Card anniversary (expires ${labelMd(endFromStart(card.anniversary))})`
+                            : "Card anniversary (not set yet)"
+                          : "Calendar year (expires Dec 31)"}
+                      </option>
+                      {b.cardmemberYear && <option value="calendar">Calendar year (expires Dec 31)</option>}
+                      <option value="custom">Expires on a specific date…</option>
+                    </select>
+                  </label>
+                  <label>
+                    Expires on (if specific date)
+                    <MonthDayPicker prefix="resetEnd" value={b.resetSource === "custom" ? endFromStart(b.reset) : null} />
+                  </label>
                 </ActionForm>
-                <small>Leave value blank to use the default.</small>
+                <small>Leave value blank to use the default. Changing the benefit year doesn&apos;t move usage you already logged.</small>
                 {b.custom && (
                   <ActionForm mutate={deleteCustomBenefit} submitLabel="Delete custom benefit" submitClass="danger" showOk={false}>
                     <input type="hidden" name="userCardId" value={card.id} />

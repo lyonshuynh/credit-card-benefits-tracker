@@ -1,4 +1,5 @@
 import type { BenefitCategory, BenefitDef, Frequency } from "./catalog/types";
+import { addMonthsClamped, isJan1, isoDate, JAN_1, MONTH_NAMES, type MonthDay } from "./dates";
 
 export const PERIODS_PER_YEAR: Record<Frequency, number> = {
   monthly: 12,
@@ -9,8 +10,6 @@ export const PERIODS_PER_YEAR: Record<Frequency, number> = {
   onetime: 1,
 };
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 export interface Period {
   index: number;
   label: string;
@@ -18,18 +17,36 @@ export interface Period {
   end: Date; // inclusive (last day)
 }
 
-export function periodsFor(freq: Frequency, year: number): Period[] {
+/**
+ * First calendar year of the benefit year shown under `year`.
+ * Calendar benefits: `year` itself. Benefit years that reset mid-year are shown under the calendar year
+ * they mostly overlap: resets in Jan–Jun start in `year`, resets in Jul–Dec started in `year - 1`.
+ * Example: resets Nov 5 -> the 2026 view covers Nov 5, 2025 – Nov 4, 2026.
+ */
+export function benefitYearStart(year: number, reset: MonthDay = JAN_1): number {
+  return reset.month <= 5 ? year : year - 1;
+}
+
+export function periodsFor(freq: Frequency, year: number, reset: MonthDay = JAN_1): Period[] {
   const n = PERIODS_PER_YEAR[freq];
   const months = 12 / n;
+  const startYear = benefitYearStart(year, reset);
+  const calendar = isJan1(reset);
   const out: Period[] = [];
   for (let i = 0; i < n; i++) {
-    const start = new Date(Date.UTC(year, i * months, 1));
-    const end = new Date(Date.UTC(year, (i + 1) * months, 0));
+    const start = addMonthsClamped(startYear, reset.month, reset.day, i * months);
+    const next = addMonthsClamped(startYear, reset.month, reset.day, (i + 1) * months);
+    const end = new Date(next.getTime() - 86400000);
     let label: string;
-    if (freq === "monthly") label = MONTHS[i];
-    else if (freq === "quarterly") label = `Q${i + 1}`;
-    else if (freq === "semiannual") label = i === 0 ? "Jan–Jun" : "Jul–Dec";
-    else label = String(year);
+    if (calendar) {
+      if (freq === "monthly") label = MONTH_NAMES[i];
+      else if (freq === "quarterly") label = `Q${i + 1}`;
+      else if (freq === "semiannual") label = i === 0 ? "Jan–Jun" : "Jul–Dec";
+      else label = String(year);
+    } else {
+      const short = (d: Date) => `${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCDate()}`;
+      label = n === 1 ? `ends ${short(end)}` : `${short(start)}–${short(end)}`;
+    }
     out.push({ index: i, label, start, end });
   }
   return out;
@@ -58,6 +75,12 @@ export function amountForPeriod(b: BenefitDef, index: number): number {
 export interface ResolvedBenefit extends BenefitDef {
   included: boolean;
   custom: boolean;
+  /** First day of the benefit year. Jan 1 = calendar year. */
+  reset: MonthDay;
+  /** Where `reset` came from, for display. */
+  resetSource: "calendar" | "anniversary" | "custom";
+  /** Anniversary-based benefit on a card with no anniversary set yet. */
+  needsAnniversary?: boolean;
 }
 
 export interface BenefitPeriodState {
@@ -72,6 +95,9 @@ export interface BenefitPeriodState {
 
 export interface BenefitYearState {
   benefit: ResolvedBenefit;
+  year: number;
+  start: string;
+  end: string;
   periods: BenefitPeriodState[];
   available: number;
   used: number;
@@ -82,7 +108,7 @@ export interface BenefitYearState {
 export type UsageMap = Record<string, Record<number, number>>;
 
 export function benefitYearState(b: ResolvedBenefit, year: number, usage: UsageMap): BenefitYearState {
-  const periods = periodsFor(b.frequency, year).map((p) => {
+  const periods = periodsFor(b.frequency, year, b.reset).map((p) => {
     const active = periodActive(b, p);
     const available = active ? amountForPeriod(b, p.index) : 0;
     const used = usage[b.key]?.[p.index] ?? 0;
@@ -92,13 +118,22 @@ export function benefitYearState(b: ResolvedBenefit, year: number, usage: UsageM
       available,
       used,
       active,
-      start: p.start.toISOString().slice(0, 10),
-      end: p.end.toISOString().slice(0, 10),
+      start: isoDate(p.start),
+      end: isoDate(p.end),
     };
   });
   const available = round(periods.reduce((s, p) => s + p.available, 0));
   const used = round(periods.reduce((s, p) => s + Math.min(p.used, p.available), 0));
-  return { benefit: b, periods, available, used, remaining: round(Math.max(available - used, 0)) };
+  return {
+    benefit: b,
+    year,
+    start: periods[0].start,
+    end: periods[periods.length - 1].end,
+    periods,
+    available,
+    used,
+    remaining: round(Math.max(available - used, 0)),
+  };
 }
 
 export interface CardYearSummary {
@@ -138,6 +173,8 @@ export function summarizeCard(states: BenefitYearState[], annualFee: number): Ca
 
 export interface ExpiringItem {
   benefitKey: string;
+  /** The dashboard year this period is filed under. */
+  year: number;
   benefitName: string;
   periodLabel: string;
   remaining: number;
@@ -157,7 +194,7 @@ export function expiringNow(states: BenefitYearState[], today: Date): ExpiringIt
       if (remaining <= 0) continue;
       const end = new Date(p.end + "T00:00:00Z");
       const daysLeft = Math.round((end.getTime() - Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())) / 86400000);
-      out.push({ benefitKey: s.benefit.key, benefitName: s.benefit.name, periodLabel: p.label, remaining, end: p.end, daysLeft });
+      out.push({ benefitKey: s.benefit.key, year: s.year, benefitName: s.benefit.name, periodLabel: p.label, remaining, end: p.end, daysLeft });
     }
   }
   return out.sort((a, b) => a.daysLeft - b.daysLeft || b.remaining - a.remaining);
