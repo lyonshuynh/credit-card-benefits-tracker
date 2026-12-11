@@ -40,6 +40,8 @@ export interface BenefitDef {
   defaultExcluded?: boolean;
   /** Value is an estimate (certificates, bonus points) rather than a fixed statement credit. */
   estimatedValue?: boolean;
+  /** You pay for this with another currency (e.g. Bilt Cash), so counting it would double count that currency. */
+  fundedBy?: "bilt-cash";
 }
 
 export interface CardDef {

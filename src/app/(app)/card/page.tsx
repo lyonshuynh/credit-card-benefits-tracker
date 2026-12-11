@@ -15,6 +15,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { addCustomBenefit, deleteCustomBenefit, setBenefitSetting, updatePoints } from "@/lib/mutations";
 import { MonthDayPicker } from "@/components/MonthDayPicker";
 import { endFromStart, labelMd, prettyDate } from "@/lib/dates";
+import { groupPerks, PERK_GROUP_LABELS } from "@/lib/perks";
 
 export default function Page() {
   return (
@@ -104,6 +105,11 @@ function CardPage() {
                     </Link>
                   )}
                   {b.estimatedValue && <span className="tag">Estimated value</span>}
+                  {b.fundedBy === "bilt-cash" && (
+                    <span className="tag grey" title="You spend Bilt Cash on this, so it isn't counted in totals by default.">
+                      Paid with Bilt Cash
+                    </span>
+                  )}
                   {b.custom && <span className="tag">Custom</span>}
                   {!b.included && <span className="tag grey">Not counted</span>}
                   {b.description && (
@@ -176,6 +182,27 @@ function CardPage() {
         })}
       </section>
 
+      {card.perks.length > 0 && (
+        <section className="panel" style={{ marginTop: 16 }}>
+          <h2>Travel perks &amp; protections</h2>
+          <p className="muted" style={{ fontSize: "0.85rem" }}>
+            Not counted in dollar totals. See all your cards side by side on <Link href="/perks/">Travel perks</Link>.
+          </p>
+          <div className="grid two">
+            {groupPerks(card.perks).map(([g, items]) => (
+              <div key={g}>
+                <h3>{PERK_GROUP_LABELS[g]}</h3>
+                <ul className="plain">
+                  {items.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="grid two" style={{ marginTop: 16 }}>
         <section className="panel">
           <h2>Add a benefit</h2>
@@ -238,18 +265,6 @@ function CardPage() {
               <h3>Earning</h3>
               <ul className="plain">
                 {card.earning.map((e) => (
-                  <li key={e}>
-                    <small>{e}</small>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {card.perks.length > 0 && (
-            <>
-              <h3>Other perks (not valued)</h3>
-              <ul className="plain">
-                {card.perks.map((e) => (
                   <li key={e}>
                     <small>{e}</small>
                   </li>
