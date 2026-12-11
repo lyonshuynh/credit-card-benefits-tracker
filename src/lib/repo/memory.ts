@@ -79,6 +79,9 @@ export function memoryRepo(storage: Pick<Storage, "getItem" | "setItem"> | null 
       emit();
       return {};
     },
+    async signInWithGoogle() {
+      return { error: "Google sign-in isn't available in demo mode." };
+    },
     async signOut() {
       save({ ...load(), session: null });
       emit();

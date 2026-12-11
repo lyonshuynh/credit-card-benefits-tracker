@@ -32,6 +32,12 @@ Points valuations in `src/lib/catalog/programs.ts` are rules of thumb from late-
 6. **Deploy:** merge to `main` (or run the workflow manually from the Actions tab). The site appears at `https://lyonshuynh.github.io/credit-card-benefits-tracker/`.
 7. **Create your accounts**, then lock sign-ups: in Supabase's Authentication settings, disable new user sign-ups. The app's sign-up page will then return an error for anyone else.
 
+## Google sign-in (optional)
+
+1. Google Cloud Console: create an OAuth client (Web application). Authorized JavaScript origin `https://lyonshuynh.github.io`; authorized redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`. Keep the consent screen in Testing mode and add your Google accounts as test users.
+2. Supabase > Authentication > Sign In / Providers > Google: enable and paste the client ID and secret. The secret lives only in Supabase, never in this repo.
+3. Supabase > Authentication > URL Configuration: add `https://lyonshuynh.github.io/credit-card-benefits-tracker/**` to Redirect URLs.
+
 ## Run locally
 
 ```bash

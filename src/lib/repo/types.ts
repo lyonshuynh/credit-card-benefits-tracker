@@ -72,6 +72,8 @@ export interface Repo {
   onAuthChange(cb: (s: SessionInfo | null) => void): () => void;
   signIn(email: string, password: string): Promise<AuthResult>;
   signUp(email: string, password: string, name: string): Promise<AuthResult>;
+  /** Redirects to Google; on success the browser comes back signed in. */
+  signInWithGoogle(): Promise<AuthResult>;
   signOut(): Promise<void>;
   changePassword(password: string): Promise<AuthResult>;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getRepo } from "@/lib/repo";
 
@@ -29,7 +29,29 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     }
   }, undefined);
 
+  const [googleError, setGoogleError] = useState<string | null>(null);
+  const [googlePending, setGooglePending] = useState(false);
+  const google = async () => {
+    setGooglePending(true);
+    setGoogleError(null);
+    try {
+      const r = await getRepo().signInWithGoogle();
+      if (r.error) setGoogleError(r.error);
+    } catch (e) {
+      setGoogleError((e as Error).message);
+    }
+    setGooglePending(false);
+  };
+
   return (
+    <>
+      {googleError && <div className="alert err">{googleError}</div>}
+      <button type="button" onClick={google} disabled={googlePending} style={{ width: "100%" }}>
+        {googlePending ? "Redirecting…" : "Continue with Google"}
+      </button>
+      <div className="divider">
+        <span>or use email</span>
+      </div>
     <form action={formAction}>
       {state?.error && <div className="alert err">{state.error}</div>}
       {state?.info && <div className="alert ok">{state.info}</div>}
@@ -57,5 +79,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         {pending ? "…" : mode === "login" ? "Log in" : "Create account"}
       </button>
     </form>
+    </>
   );
 }
