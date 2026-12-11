@@ -177,6 +177,9 @@ export interface ExpiringItem {
   year: number;
   benefitName: string;
   periodLabel: string;
+  periodIndex: number;
+  available: number;
+  used: number;
   remaining: number;
   end: string;
   daysLeft: number;
@@ -194,7 +197,7 @@ export function expiringNow(states: BenefitYearState[], today: Date): ExpiringIt
       if (remaining <= 0) continue;
       const end = new Date(p.end + "T00:00:00Z");
       const daysLeft = Math.round((end.getTime() - Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())) / 86400000);
-      out.push({ benefitKey: s.benefit.key, year: s.year, benefitName: s.benefit.name, periodLabel: p.label, remaining, end: p.end, daysLeft });
+      out.push({ benefitKey: s.benefit.key, year: s.year, benefitName: s.benefit.name, periodLabel: p.label, periodIndex: p.index, available: p.available, used: p.used, remaining, end: p.end, daysLeft });
     }
   }
   return out.sort((a, b) => a.daysLeft - b.daysLeft || b.remaining - a.remaining);

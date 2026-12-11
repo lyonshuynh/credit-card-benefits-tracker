@@ -1,24 +1,37 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { DataProvider, useData } from "@/components/DataProvider";
+
+const NAV = [
+  { href: "/dashboard/", label: "Overview" },
+  { href: "/cards/", label: "Cards", also: ["/card/"] },
+  { href: "/perks/", label: "Travel perks" },
+  { href: "/points/", label: "Points" },
+];
 
 function TopBar() {
   const { repo, session, data } = useData();
+  const path = usePathname() ?? "";
+  const active = (n: (typeof NAV)[number]) =>
+    [n.href, ...(n.also ?? [])].some((h) => path.replace(/\/?$/, "/").endsWith(h));
   return (
     <header className="topbar">
       <Link href="/dashboard/" className="brand">
         Card Benefits
       </Link>
       <nav className="nav">
-        <Link href="/dashboard/">Dashboard</Link>
-        <Link href="/cards/">Track usage</Link>
-        <Link href="/perks/">Travel perks</Link>
-        <Link href="/points/">Points advice</Link>
-        <Link href="/settings/">Profile &amp; cards</Link>
+        {NAV.map((n) => (
+          <Link key={n.href} href={n.href} className={active(n) ? "active" : ""}>
+            {n.label}
+          </Link>
+        ))}
       </nav>
-      <small className="muted">{data.profile.name || session.email}</small>
-      <button className="link" onClick={() => repo.signOut()}>
+      <Link href="/settings/" className={`quiet${path.includes("/settings") ? " active" : ""}`}>
+        {data.profile.name || session.email}
+      </Link>
+      <button className="link quiet" onClick={() => repo.signOut()}>
         Log out
       </button>
     </header>
