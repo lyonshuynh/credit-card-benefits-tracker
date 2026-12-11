@@ -8,6 +8,8 @@ export interface CardRow {
   fee_override: number | null;
   program_override: string | null;
   points_balance: number;
+  /** First day of the card's anniversary benefit year, "MM-DD". */
+  anniversary_mmdd: string | null;
 }
 
 export interface SettingRow {
@@ -15,6 +17,8 @@ export interface SettingRow {
   benefit_key: string;
   included: boolean | null;
   amount_override: number | null;
+  /** Per-benefit reset date override, "MM-DD" ("01-01" = calendar year). */
+  reset_mmdd: string | null;
 }
 
 export interface CustomBenefitRow {

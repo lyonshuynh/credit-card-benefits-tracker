@@ -49,9 +49,18 @@ npm test
 
 Add `http://localhost:3000/login/` to Supabase's Redirect URLs if you sign up locally. `NEXT_PUBLIC_DEMO=1` runs without Supabase using browser storage, for testing only.
 
+## Benefit years that don't follow the calendar
+
+- Set each card's anniversary under **Profile & cards** (e.g. "expires Nov 4"). Credits that reset on the account anniversary use it automatically.
+- Any benefit can be switched to a specific expiry date under **Adjust** on the card page.
+- A benefit year that doesn't start Jan 1 is shown under the calendar year it mostly overlaps: a Nov 5 – Nov 4 year counts under the year it ends in, a Mar 1 – Feb 28 year under the year it starts in. "Use before it resets" always uses the period that's live today.
+
+## Upgrading an existing database
+
+If you created the Supabase tables before Dec 11, 2026, run `supabase/migrations/002_benefit_reset_dates.sql` once in the Supabase SQL Editor **before** deploying this version.
+
 ## Known limitations
 
-- Credits that reset on the card anniversary (e.g. Sapphire Reserve travel credit) are tracked in the calendar year you use them.
 - Every-4-years credits (Global Entry) are excluded from totals by default; tick "Count this benefit" in the year you'll use them.
 - Supabase's free plan pauses projects after a period of inactivity (7 days at the time of writing). If the app can't load data, restore the project from the Supabase dashboard.
 - Each account is separate. Two people sharing one login can tell duplicate cards apart with nicknames.

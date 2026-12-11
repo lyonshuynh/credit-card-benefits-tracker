@@ -8,6 +8,8 @@ import {
   type UsageMap,
 } from "./benefits";
 import type { CardRow, UserData } from "./repo/types";
+import { JAN_1, parseMmdd, type MonthDay } from "./dates";
+import type { BenefitDef } from "./catalog/types";
 
 export interface UserCard {
   id: number;
@@ -25,7 +27,23 @@ export interface UserCard {
   verifiedAt?: string;
   sourceNote?: string;
   isCustom: boolean;
+  /** First day of the card's anniversary benefit year, if set. */
+  anniversary: MonthDay | null;
   benefits: ResolvedBenefit[];
+}
+
+function resolveReset(
+  b: Pick<BenefitDef, "cardmemberYear">,
+  override: string | null | undefined,
+  anniversary: MonthDay | null,
+): Pick<ResolvedBenefit, "reset" | "resetSource" | "needsAnniversary"> {
+  const custom = parseMmdd(override);
+  if (custom) return { reset: custom, resetSource: custom.month === 0 && custom.day === 1 ? "calendar" : "custom" };
+  if (b.cardmemberYear) {
+    if (anniversary) return { reset: anniversary, resetSource: "anniversary" };
+    return { reset: JAN_1, resetSource: "calendar", needsAnniversary: true };
+  }
+  return { reset: JAN_1, resetSource: "calendar" };
 }
 
 export interface CardYearView {
@@ -36,6 +54,7 @@ export interface CardYearView {
 
 export function resolveCard(row: CardRow, data: UserData): UserCard {
   const def = row.card_id === CUSTOM_CARD_ID ? undefined : getCard(row.card_id);
+  const anniversary = parseMmdd(row.anniversary_mmdd);
   const settingMap = new Map(data.settings.filter((s) => s.user_card_id === row.id).map((s) => [s.benefit_key, s]));
 
   const catalogBenefits: ResolvedBenefit[] = (def?.benefits ?? []).map((b) => {
@@ -47,6 +66,7 @@ export function resolveCard(row: CardRow, data: UserData): UserCard {
       periodAmounts: override != null ? undefined : b.periodAmounts,
       included: s?.included != null ? s.included : !b.defaultExcluded,
       custom: false,
+      ...resolveReset(b, s?.reset_mmdd, anniversary),
     };
   });
 
@@ -64,6 +84,7 @@ export function resolveCard(row: CardRow, data: UserData): UserCard {
         description: c.description ?? undefined,
         included: s?.included != null ? s.included : true,
         custom: true,
+        ...resolveReset({}, s?.reset_mmdd, anniversary),
       };
     });
 
@@ -84,6 +105,7 @@ export function resolveCard(row: CardRow, data: UserData): UserCard {
     verifiedAt: def?.verifiedAt,
     sourceNote: def?.sourceNote,
     isCustom: !def,
+    anniversary,
     benefits: [...catalogBenefits, ...customBenefits],
   };
 }
@@ -115,4 +137,26 @@ export function programCppOverrides(data: UserData): Record<string, number> {
   return Object.fromEntries(
     data.programSettings.filter((r) => r.cpp != null && r.cpp > 0).map((r) => [r.program_id, r.cpp as number]),
   );
+}
+
+/**
+ * States for the benefit periods that contain `today`, whatever dashboard year they're filed under.
+ * Used for "use before it resets", where anniversary-based benefits may belong to next year's view.
+ */
+export function currentPeriodStates(data: UserData, today: Date): { card: UserCard; states: BenefitYearState[] }[] {
+  const y = today.getUTCFullYear();
+  const t = today.toISOString().slice(0, 10);
+  return listUserCards(data).map((card) => {
+    const states: BenefitYearState[] = [];
+    for (const b of card.benefits) {
+      for (const year of [y - 1, y, y + 1]) {
+        const s = benefitYearState(b, year, usageMapFor(data, card.id, year));
+        if (s.start <= t && t <= s.end) {
+          states.push(s);
+          break;
+        }
+      }
+    }
+    return { card, states };
+  });
 }

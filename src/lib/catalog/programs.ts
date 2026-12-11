@@ -78,8 +78,8 @@ export const PROGRAMS: ProgramDef[] = [
     options: [
       { key: "transfer-hyatt", name: "Transfer to World of Hyatt (1:1)", cppLow: 1.7, cppHigh: 3.0, effort: "medium", goals: ["hotels", "premium_travel"], description: "Same standout hotel partner as Chase, at 1:1." },
       { key: "transfer-air", name: "Transfer to airline partners (Flying Blue, Aeroplan, Alaska, Virgin, Turkish, United and more)", cppLow: 1.4, cppHigh: 3.5, effort: "high", goals: ["premium_travel", "economy_travel"], description: "20+ partners. Watch for Bilt's monthly Rent Day transfer bonuses." },
-      { key: "bilt-travel", name: "Bilt Travel portal", cppLow: 1.0, cppHigh: 1.25, effort: "low", goals: ["economy_travel", "hotels", "simple_cash"], description: "Simple fixed-value bookings. Check the current portal rate in the app." },
-      { key: "housing", name: "Rent, mortgage or statement credit", cppLow: 0.5, cppHigh: 0.7, effort: "low", goals: ["simple_cash"], description: "Low value; transfers are worth several times more." },
+      { key: "bilt-travel", name: "Bilt Travel portal or home down payment", cppLow: 1.5, cppHigh: 1.5, effort: "low", goals: ["economy_travel", "hotels", "simple_cash"], description: "About 1.5¢/pt per NerdWallet (Dec 2026). Simple fixed-value option." },
+      { key: "housing", name: "Statement credit", cppLow: 0.55, cppHigh: 0.55, effort: "low", goals: ["simple_cash"], description: "About 0.55¢/pt. Transfers or the portal are worth several times more." },
     ],
     tips: [
       "Rent Day (the 1st of each month) often brings transfer bonuses; time big transfers for it.",

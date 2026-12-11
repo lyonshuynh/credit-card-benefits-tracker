@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useData } from "@/components/DataProvider";
-import { cardYearViews, programCppOverrides } from "@/lib/resolve";
+import { cardYearViews, currentPeriodStates, programCppOverrides } from "@/lib/resolve";
 import { CATEGORY_LABELS, expiringNow, round } from "@/lib/benefits";
 import { getProgram } from "@/lib/catalog/programs";
 import { usd, yearFromParam } from "@/lib/format";
@@ -61,7 +61,7 @@ function Dashboard() {
   const today = new Date();
   const isCurrentYear = year === today.getFullYear();
   const expiring = isCurrentYear
-    ? views
+    ? currentPeriodStates(data, today)
         .flatMap((v) => expiringNow(v.states, today).map((e) => ({ ...e, card: v.card })))
         .sort((a, b) => a.daysLeft - b.daysLeft || b.remaining - a.remaining)
     : [];
@@ -79,8 +79,9 @@ function Dashboard() {
         <div>
           <h1>{year} dashboard</h1>
           <small>
-            {views.length} card{views.length === 1 ? "" : "s"} · benefit values are calendar-year; anniversary-based credits are
-            tracked in the calendar year you use them
+            {views.length} card{views.length === 1 ? "" : "s"} · benefits that reset mid-year are counted in the calendar year
+            their benefit year mostly falls in</small>
+          <small style={{ display: "block" }}>Example: a credit that expires Nov 4 counts its Nov 5, 2025 – Nov 4, 2026 year under 2026
           </small>
         </div>
         <YearPicker year={year} basePath="/dashboard/" />
@@ -120,7 +121,7 @@ function Dashboard() {
               {expiring.slice(0, 12).map((e) => (
                 <tr key={`${e.card.id}-${e.benefitKey}`}>
                   <td>
-                    <Link href={`/card/?id=${e.card.id}&year=${year}#${e.benefitKey}`}>{e.benefitName}</Link>
+                    <Link href={`/card/?id=${e.card.id}&year=${e.year}#${e.benefitKey}`}>{e.benefitName}</Link>
                   </td>
                   <td>{e.card.displayName}</td>
                   <td>{e.periodLabel}</td>
