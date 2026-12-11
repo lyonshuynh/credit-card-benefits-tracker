@@ -4,9 +4,9 @@ export function YearPicker({ year, basePath, extra = "" }: { year: number; baseP
   const now = new Date().getFullYear();
   const years = [now - 2, now - 1, now, now + 1];
   return (
-    <div className="inline" aria-label="Year">
+    <div className="yearlinks eyebrow" aria-label="Year">
       {years.map((y) => (
-        <Link key={y} href={`${basePath}?${extra}year=${y}`} className={`btn${y === year ? " primary" : ""}`}>
+        <Link key={y} href={`${basePath}?${extra}year=${y}`} className={y === year ? "active" : ""}>
           {y}
         </Link>
       ))}
