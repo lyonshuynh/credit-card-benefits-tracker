@@ -13,6 +13,7 @@ function TopBar() {
       <nav className="nav">
         <Link href="/dashboard/">Dashboard</Link>
         <Link href="/cards/">Track usage</Link>
+        <Link href="/perks/">Travel perks</Link>
         <Link href="/points/">Points advice</Link>
         <Link href="/settings/">Profile &amp; cards</Link>
       </nav>

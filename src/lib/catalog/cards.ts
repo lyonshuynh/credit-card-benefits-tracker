@@ -1,4 +1,4 @@
-import type { CardDef } from "./types";
+import type { BenefitDef, CardDef } from "./types";
 
 /**
  * Card catalog. Benefit terms change often; every card carries a `verifiedAt` date.
@@ -8,6 +8,22 @@ import type { CardDef } from "./types";
  * `benefits` = anything with a dollar value that can be used up (credits, memberships, certificates).
  * `perks` = everything else worth knowing (lounges, status, per-stay hotel perks, protections). Not valued.
  */
+/**
+ * Partner credits bought with Bilt Cash (available to every Bilt card). Tracked so you can see what you've used,
+ * but excluded from totals by default because the Bilt Cash that pays for them is already counted.
+ * Source: Bilt Cash redemption list (TPG, Jan 2026; Bilt support, Dec 2026). Caps can change.
+ */
+const BILT_CASH_REDEMPTIONS: BenefitDef[] = [
+  { key: "bc-blade", name: "Blade flight credit (Bilt Cash)", amount: 700, frequency: "annual", category: "travel", fundedBy: "bilt-cash", defaultExcluded: true, validFrom: "2026-03-01", description: "Up to $350 per seat, 2 seats per calendar year. Seats only, not upgrades or luggage." },
+  { key: "bc-lyft", name: "Lyft credit (Bilt Cash)", amount: 10, frequency: "monthly", category: "rideshare", fundedBy: "bilt-cash", defaultExcluded: true },
+  { key: "bc-grubhub", name: "Grubhub delivery credit (Bilt Cash)", amount: 10, frequency: "monthly", category: "dining", fundedBy: "bilt-cash", defaultExcluded: true, validFrom: "2026-03-01" },
+  { key: "bc-walgreens", name: "Walgreens credit (Bilt Cash)", amount: 10, frequency: "monthly", category: "shopping", fundedBy: "bilt-cash", defaultExcluded: true },
+  { key: "bc-fitness", name: "Fitness class credit (Bilt Cash)", amount: 40, frequency: "monthly", category: "wellness", fundedBy: "bilt-cash", defaultExcluded: true, description: "SoulCycle, Barry's and other classes booked in the Bilt app." },
+  { key: "bc-gopuff", name: "Bilt 15-minute delivery (Gopuff) credit (Bilt Cash)", amount: 5, frequency: "monthly", category: "shopping", fundedBy: "bilt-cash", defaultExcluded: true },
+  { key: "bc-gopuff-fam", name: "Gopuff FAM membership (Bilt Cash)", amount: 100, frequency: "annual", category: "membership", fundedBy: "bilt-cash", defaultExcluded: true, validFrom: "2026-03-01" },
+  { key: "bc-blacklane", name: "Blacklane ride credit (Bilt Cash)", amount: 50, frequency: "annual", category: "travel", fundedBy: "bilt-cash", defaultExcluded: true, description: "$50/yr at Blue or Silver status, $100 at Gold, $150 at Platinum. Edit the value to match your Bilt status." },
+];
+
 export const CARDS: CardDef[] = [
   // ---------------- American Express ----------------
   {
@@ -314,8 +330,17 @@ export const CARDS: CardDef[] = [
     verifiedAt: "2026-12-10",
     sourceNote: "Bilt allows one Bilt card at a time. Rent/mortgage points depend on how you use Bilt Cash.",
     earning: ["1x everyday purchases", "Up to 1.25x on rent and mortgage payments (via Bilt Cash)"],
-    perks: ["No transaction fee on rent and mortgage payments", "Transfer partners", "Cell phone protection, purchase assurance, MasterRental coverage"],
-    benefits: [],
+    perks: [
+      "10% off scheduled airport Lyft rides",
+      "No transaction fee on rent and mortgage payments",
+      "Transfer partners",
+      "No foreign transaction fees",
+      "Cell phone protection, purchase assurance, ID theft protection, MasterRental coverage",
+    ],
+    benefits: [
+      { key: "lyft", name: "Lyft credit", amount: 5, frequency: "monthly", category: "rideshare", description: "$5 a month in Lyft credit with the Blue Card (link Bilt and Lyft)." },
+      ...BILT_CASH_REDEMPTIONS,
+    ],
   },
   {
     id: "bilt-obsidian",
@@ -339,6 +364,7 @@ export const CARDS: CardDef[] = [
     ],
     benefits: [
       { key: "hotel", name: "Bilt Travel hotel credit", amount: 50, frequency: "semiannual", category: "hotel", description: "Bilt Travel portal hotel bookings, 2-night minimum." },
+      ...BILT_CASH_REDEMPTIONS,
     ],
   },
   {
@@ -351,10 +377,17 @@ export const CARDS: CardDef[] = [
     sourceNote:
       "From your first card anniversary in 2027, Palladium replaces the hotel credit and $200 Bilt Cash with $600 in Bilt Cash by default (opting out keeps the current benefits). Adjust values and reset dates here if you switch.",
     earning: ["2x everyday purchases", "Up to 1.25x on rent and mortgage payments", "Option to earn 4% Bilt Cash on spend"],
-    perks: ["Priority Pass (cardholder + 2 guests)", "Trip and baggage protections", "No foreign transaction fees"],
+    perks: [
+      "Priority Pass lounges and Landings (cardholder + 2 guests)",
+      "Bilt Gold status with the welcome offer",
+      "Trip cancellation/delay and baggage protections",
+      "No foreign transaction fees",
+    ],
     benefits: [
       { key: "hotel", name: "Bilt Travel hotel credit", amount: 200, frequency: "semiannual", category: "hotel", description: "$200 Jan–Jun and $200 Jul–Dec on Bilt Travel hotel bookings, 2-night minimum each." },
       { key: "bilt-cash", name: "Annual Bilt Cash", amount: 200, frequency: "annual", category: "other", estimatedValue: true, description: "Deposited each calendar year. Only usable inside Bilt; Bilt Cash expires 12 months after it's earned." },
+      ...BILT_CASH_REDEMPTIONS,
+      { key: "bc-pp-guests", name: "Priority Pass guest fees (Bilt Cash)", amount: 64, frequency: "monthly", category: "travel", fundedBy: "bilt-cash", defaultExcluded: true, validFrom: "2026-03-01", description: "Palladium only: Bilt Cash can cover up to 2 extra Priority Pass guests a month (about $32 each)." },
     ],
   },
 

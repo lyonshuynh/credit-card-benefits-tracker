@@ -133,3 +133,21 @@ describe("benefit years that don't follow the calendar", () => {
     expect(items[0].year).toBe(2027);
   });
 });
+
+describe("perks and Bilt Cash redemptions", () => {
+  it("groups catalog perks so every lounge perk lands under lounge access", async () => {
+    const { classifyPerk } = await import("@/lib/perks");
+    for (const c of CARDS) for (const p of c.perks) if (/lounge|priority pass|sky club/i.test(p)) expect(classifyPerk(p)).toBe("lounge");
+    expect(classifyPerk("Hertz President's Circle status")).toBe("status");
+    expect(classifyPerk("Cell phone protection (up to $800), trip cancellation")).toBe("protection");
+  });
+
+  it("keeps Bilt Cash redemptions out of totals by default", () => {
+    for (const id of ["bilt-blue", "bilt-obsidian", "bilt-palladium"]) {
+      const card = CARDS.find((c) => c.id === id)!;
+      const funded = card.benefits.filter((x) => x.fundedBy === "bilt-cash");
+      expect(funded.map((x) => x.key)).toContain("bc-blade");
+      expect(funded.every((x) => x.defaultExcluded)).toBe(true);
+    }
+  });
+});
