@@ -10,7 +10,7 @@ A private web app for tracking the value of your credit card benefits. Log in, a
 
 ## Card catalog
 
-`src/lib/catalog/cards.ts` ships with Amex Platinum, Amex Gold, Chase Sapphire Reserve, Chase Sapphire Preferred, Chase Freedom Unlimited, Capital One Venture X and Delta SkyMiles Reserve, checked against issuer pages and points blogs in December 2026. **Card terms change often.** Each card shows its check date; update the file or override values in the app. Benefits with known start/end dates (e.g. Lyft credit ending Sept 2027) are prorated automatically.
+`src/lib/catalog/cards.ts` ships with Amex Platinum, Amex Gold, Chase Sapphire Reserve, Sapphire Preferred, Freedom Unlimited, Capital One Venture X, Delta SkyMiles Reserve, Bilt Blue/Obsidian/Palladium, Marriott Bonvoy Brilliant/Bevy/Business/Boundless/Bountiful/Bold and the Frontier Airlines World Mastercard, checked against issuer pages and points blogs in December 2026. **Card terms change often.** Each card shows its check date; update the file or override values in the app. Benefits with known start/end dates (e.g. Lyft credit ending Sept 2027) are prorated automatically.
 
 Points valuations in `src/lib/catalog/programs.ts` are rules of thumb from late-2026 published valuations, not quotes. Users can set their own cents-per-point.
 
