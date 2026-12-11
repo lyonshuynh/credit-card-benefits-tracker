@@ -1,22 +1,31 @@
+"use client";
+
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { signup } from "@/app/actions";
-import { getUser, signupAllowed } from "@/lib/auth";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { getRepo } from "@/lib/repo";
 import { AuthForm } from "@/components/AuthForm";
 
-export default async function SignupPage() {
-  if (await getUser()) redirect("/dashboard");
+export default function Page() {
+  const router = useRouter();
+  const [configError, setConfigError] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      getRepo()
+        .getSession()
+        .then((s) => s && router.replace("/dashboard/"));
+    } catch (e) {
+      setConfigError((e as Error).message);
+    }
+  }, [router]);
   return (
     <main className="auth panel">
       <h1>Create account</h1>
-      {signupAllowed() ? (
-        <AuthForm action={signup} mode="signup" />
-      ) : (
-        <p>Sign-ups are disabled on this site.</p>
-      )}
+      
+      {configError ? <div className="alert err">{configError}</div> : <AuthForm mode="signup" />}
       <p style={{ marginTop: 16 }}>
         <small>
-          Have an account? <Link href="/login">Log in</Link>
+          Have an account? <Link href="/login/">Log in</Link>
         </small>
       </p>
     </main>

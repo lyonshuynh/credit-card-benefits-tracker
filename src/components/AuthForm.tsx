@@ -1,19 +1,38 @@
 "use client";
 
 import { useActionState } from "react";
-import type { FormState } from "@/app/actions";
+import { useRouter } from "next/navigation";
+import { getRepo } from "@/lib/repo";
 
-export function AuthForm({
-  action,
-  mode,
-}: {
-  action: (s: FormState, f: FormData) => Promise<FormState>;
-  mode: "login" | "signup";
-}) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+type State = { error?: string; info?: string } | undefined;
+
+export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+  const router = useRouter();
+  const [state, formAction, pending] = useActionState(async (_: State, f: FormData): Promise<State> => {
+    const email = String(f.get("email") ?? "").trim().toLowerCase();
+    const password = String(f.get("password") ?? "");
+    try {
+      const repo = getRepo();
+      if (mode === "signup") {
+        if (password.length < 10) return { error: "Use at least 10 characters for the password." };
+        const r = await repo.signUp(email, password, String(f.get("name") ?? "").trim());
+        if (r.error) return { error: r.error };
+        if (r.needsConfirmation) return { info: "Check your email to confirm your account, then log in." };
+        router.replace("/settings/?welcome=1");
+      } else {
+        const r = await repo.signIn(email, password);
+        if (r.error) return { error: r.error };
+        router.replace("/dashboard/");
+      }
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
+  }, undefined);
+
   return (
     <form action={formAction}>
       {state?.error && <div className="alert err">{state.error}</div>}
+      {state?.info && <div className="alert ok">{state.info}</div>}
       {mode === "signup" && (
         <label>
           Name

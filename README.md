@@ -14,32 +14,38 @@ A private web app for tracking the value of your credit card benefits. Log in, a
 
 Points valuations in `src/lib/catalog/programs.ts` are rules of thumb from late-2026 published valuations, not quotes. Users can set their own cents-per-point.
 
-## Stack
+## Architecture
 
-Next.js 15 (App Router, server actions), SQLite via better-sqlite3, email + password auth (bcrypt, signed JWT cookie). No external services.
+- **Frontend:** Next.js 15 static export (`output: "export"`), hosted on GitHub Pages. All pages render in the browser.
+- **Login and data:** [Supabase](https://supabase.com) (free tier). Email/password auth; Postgres tables with row-level security so each account only reads and writes its own rows. The anon/publishable key ships in the page by design; it can't bypass RLS.
+- **Pure logic** (`src/lib/benefits.ts`, `advice.ts`, `resolve.ts`, `catalog/`) is backend-agnostic and unit tested. Storage sits behind a small `Repo` interface (`src/lib/repo/`).
+
+## One-time setup
+
+1. **Create a Supabase project** at supabase.com (free plan is plenty).
+2. **Create the tables:** Supabase dashboard > SQL Editor > New query > paste `supabase/schema.sql` > Run.
+3. **Point auth at your site:** Authentication > URL Configuration > set *Site URL* to `https://lyonshuynh.github.io/credit-card-benefits-tracker/` and add the same URL under *Redirect URLs*. This is where email-confirmation links land.
+4. **Add the keys to GitHub:** repo Settings > Secrets and variables > Actions > *Variables* tab > add
+   - `SUPABASE_URL` = Project URL (Project Settings > API)
+   - `SUPABASE_ANON_KEY` = anon / publishable key (never the `service_role` / secret key)
+5. **Turn on Pages:** repo Settings > Pages > Source: **GitHub Actions**.
+6. **Deploy:** merge to `main` (or run the workflow manually from the Actions tab). The site appears at `https://lyonshuynh.github.io/credit-card-benefits-tracker/`.
+7. **Create your accounts**, then lock sign-ups: in Supabase's Authentication settings, disable new user sign-ups. The app's sign-up page will then return an error for anyone else.
 
 ## Run locally
 
 ```bash
 npm install
-cp .env.example .env.local   # set SESSION_SECRET
+cp .env.example .env.local   # fill in the Supabase values
 npm run dev                  # http://localhost:3000
-npm test                     # unit tests for benefit math and advice
+npm test
 ```
 
-## Deploy
-
-SQLite needs a persistent disk, so use a host with volumes (Fly.io, Railway, Render with a disk, or a home server). Not suited to Vercel/Netlify serverless.
-
-```bash
-docker build -t ccbt .
-docker run -p 3000:3000 -v ccbt-data:/data -e SESSION_SECRET="$(openssl rand -base64 32)" ccbt
-```
-
-After creating your accounts, set `ALLOW_SIGNUP=false` so nobody else can register. Serve it over HTTPS (session cookies are `Secure` in production).
+Add `http://localhost:3000/login/` to Supabase's Redirect URLs if you sign up locally. `NEXT_PUBLIC_DEMO=1` runs without Supabase using browser storage, for testing only.
 
 ## Known limitations
 
 - Credits that reset on the card anniversary (e.g. Sapphire Reserve travel credit) are tracked in the calendar year you use them.
 - Every-4-years credits (Global Entry) are excluded from totals by default; tick "Count this benefit" in the year you'll use them.
+- Supabase's free plan pauses projects after a period of inactivity (7 days at the time of writing). If the app can't load data, restore the project from the Supabase dashboard.
 - Each account is separate. Two people sharing one login can tell duplicate cards apart with nicknames.

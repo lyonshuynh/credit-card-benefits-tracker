@@ -1,27 +1,43 @@
 "use client";
 
 import { useActionState } from "react";
-import type { FormState } from "@/app/actions";
+import { useData } from "./DataProvider";
+import type { FormState } from "@/lib/mutations";
+import type { Repo } from "@/lib/repo/types";
 
-/** Wraps a server action that returns FormState and shows its error/ok message. */
+/** Runs a mutation with the form's data, reloads user data on success, and shows the result. */
 export function ActionForm({
-  action,
+  mutate,
   children,
   className,
   submitLabel,
+  submitClass = "primary",
+  showOk = true,
+  onDone,
 }: {
-  action: (s: FormState, f: FormData) => Promise<FormState>;
-  children: React.ReactNode;
+  mutate: (repo: Repo, f: FormData) => Promise<FormState>;
+  children?: React.ReactNode;
   className?: string;
   submitLabel: string;
+  submitClass?: string;
+  showOk?: boolean;
+  onDone?: () => void;
 }) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+  const { repo, reload } = useData();
+  const [state, formAction, pending] = useActionState(async (_: FormState, f: FormData) => {
+    const res = await mutate(repo, f);
+    if (!res?.error) {
+      await reload();
+      onDone?.();
+    }
+    return res;
+  }, undefined);
   return (
     <form action={formAction} className={className}>
       {state?.error && <div className="alert err">{state.error}</div>}
-      {state?.ok && <div className="alert ok">{state.ok}</div>}
+      {showOk && state?.ok && <div className="alert ok">{state.ok}</div>}
       {children}
-      <button className="primary" disabled={pending}>
+      <button className={submitClass} disabled={pending}>
         {pending ? "Saving…" : submitLabel}
       </button>
     </form>

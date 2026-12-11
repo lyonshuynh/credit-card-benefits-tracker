@@ -1,17 +1,29 @@
+"use client";
+
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
-import { listUserCards } from "@/lib/data";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { useData } from "@/components/DataProvider";
+import { listUserCards } from "@/lib/resolve";
 import { CARDS, CUSTOM_CARD_ID } from "@/lib/catalog/cards";
 import { PROGRAMS } from "@/lib/catalog/programs";
 import { GOAL_LABELS } from "@/lib/advice";
 import { usd } from "@/lib/format";
 import { ActionForm } from "@/components/ActionForm";
-import { addCard, changePassword, removeCard, updateCard, updateProfile } from "@/app/actions";
+import { addCard, changePassword, removeCard, updateCard, updateProfile } from "@/lib/mutations";
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
-  const user = await requireUser();
-  const cards = listUserCards(user.id);
-  const welcome = (await searchParams).welcome;
+export default function Page() {
+  return (
+    <Suspense>
+      <SettingsPage />
+    </Suspense>
+  );
+}
+
+function SettingsPage() {
+  const { data, session } = useData();
+  const cards = listUserCards(data);
+  const welcome = useSearchParams().get("welcome");
   const issuers = [...new Set(CARDS.map((c) => c.issuer))];
 
   return (
@@ -39,7 +51,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                   {c.issuer} · {usd(c.annualFee)} fee
                 </small>
               </summary>
-              <ActionForm action={updateCard} submitLabel="Save">
+              <ActionForm mutate={updateCard} submitLabel="Save">
                 <input type="hidden" name="userCardId" value={c.id} />
                 <label>
                   Nickname (e.g. “Crystal’s Platinum”)
@@ -76,13 +88,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 )}
               </ActionForm>
               <div className="inline" style={{ marginTop: 8 }}>
-                <Link href={`/cards/${c.id}`} className="btn">
+                <Link href={`/card/?id=${c.id}`} className="btn">
                   Track benefits
                 </Link>
-                <form action={removeCard}>
+                <ActionForm mutate={removeCard} submitLabel="Remove card" submitClass="danger" showOk={false}>
                   <input type="hidden" name="userCardId" value={c.id} />
-                  <button className="danger">Remove card</button>
-                </form>
+                </ActionForm>
               </div>
             </details>
           ))}
@@ -90,7 +101,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
         <section className="panel">
           <h2>Add a card</h2>
-          <ActionForm action={addCard} submitLabel="Add card">
+          <ActionForm mutate={addCard} submitLabel="Add card">
             <label>
               Card
               <select name="cardId" required defaultValue="">
@@ -137,18 +148,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
         <section className="panel">
           <h2>Profile</h2>
-          <ActionForm action={updateProfile} submitLabel="Save profile">
+          <ActionForm mutate={updateProfile} submitLabel="Save profile">
             <label>
               Name
-              <input name="name" defaultValue={user.name} />
+              <input name="name" defaultValue={data.profile.name} />
             </label>
             <label>
               Email
-              <input value={user.email} disabled readOnly />
+              <input value={session.email} disabled readOnly />
             </label>
             <label>
               Default points goal
-              <select name="goal" defaultValue={user.goal}>
+              <select name="goal" defaultValue={data.profile.goal}>
                 {Object.entries(GOAL_LABELS).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
@@ -161,14 +172,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
         <section className="panel">
           <h2>Change password</h2>
-          <ActionForm action={changePassword} submitLabel="Change password">
-            <label>
-              Current password
-              <input name="current" type="password" required autoComplete="current-password" />
-            </label>
+          <ActionForm mutate={changePassword} submitLabel="Change password">
             <label>
               New password (10+ characters)
               <input name="next" type="password" required minLength={10} autoComplete="new-password" />
+            </label>
+            <label>
+              Confirm new password
+              <input name="confirm" type="password" required minLength={10} autoComplete="new-password" />
             </label>
           </ActionForm>
         </section>

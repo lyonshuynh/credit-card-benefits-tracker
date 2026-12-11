@@ -1,6 +1,10 @@
+"use client";
+
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
-import { cardYearViews, programCppOverrides } from "@/lib/data";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { useData } from "@/components/DataProvider";
+import { cardYearViews, programCppOverrides } from "@/lib/resolve";
 import { CATEGORY_LABELS, expiringNow, round } from "@/lib/benefits";
 import { getProgram } from "@/lib/catalog/programs";
 import { usd, yearFromParam } from "@/lib/format";
@@ -8,17 +12,25 @@ import { YearPicker } from "@/components/YearPicker";
 import { Bar, BarLegend } from "@/components/Bar";
 import type { BenefitCategory } from "@/lib/catalog/types";
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
-  const user = await requireUser();
-  const year = yearFromParam((await searchParams).year);
-  const views = cardYearViews(user.id, year);
+export default function Page() {
+  return (
+    <Suspense>
+      <Dashboard />
+    </Suspense>
+  );
+}
+
+function Dashboard() {
+  const { data } = useData();
+  const year = yearFromParam(useSearchParams().get("year"));
+  const views = cardYearViews(data, year);
 
   if (!views.length) {
     return (
       <div className="panel">
         <h1>Welcome</h1>
         <p>Add the cards you hold to see their benefit value and start tracking.</p>
-        <Link href="/settings" className="btn primary">
+        <Link href="/settings/" className="btn primary">
           Add your cards
         </Link>
       </div>
@@ -54,7 +66,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         .sort((a, b) => a.daysLeft - b.daysLeft || b.remaining - a.remaining)
     : [];
 
-  const overrides = programCppOverrides(user.id);
+  const overrides = programCppOverrides(data);
   const pointsByProgram = new Map<string, number>();
   for (const v of views) {
     if (v.card.pointsBalance > 0)
@@ -71,7 +83,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             tracked in the calendar year you use them
           </small>
         </div>
-        <YearPicker year={year} basePath="/dashboard" />
+        <YearPicker year={year} basePath="/dashboard/" />
       </div>
 
       <div className="grid kpis">
@@ -108,7 +120,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               {expiring.slice(0, 12).map((e) => (
                 <tr key={`${e.card.id}-${e.benefitKey}`}>
                   <td>
-                    <Link href={`/cards/${e.card.id}?year=${year}#${e.benefitKey}`}>{e.benefitName}</Link>
+                    <Link href={`/card/?id=${e.card.id}&year=${year}#${e.benefitKey}`}>{e.benefitName}</Link>
                   </td>
                   <td>{e.card.displayName}</td>
                   <td>{e.periodLabel}</td>
@@ -130,7 +142,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <BarLegend />
           {views.map((v) => (
             <div className="bar-row" key={v.card.id}>
-              <Link href={`/cards/${v.card.id}?year=${year}`}>{v.card.displayName}</Link>
+              <Link href={`/card/?id=${v.card.id}&year=${year}`}>{v.card.displayName}</Link>
               <Bar used={v.summary.used} total={v.summary.includedValue} />
               <span className="num">
                 {usd(v.summary.used)} / {usd(v.summary.includedValue)}
@@ -173,7 +185,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             {views.map((v) => (
               <tr key={v.card.id}>
                 <td>
-                  <Link href={`/cards/${v.card.id}?year=${year}`}>{v.card.displayName}</Link>
+                  <Link href={`/card/?id=${v.card.id}&year=${year}`}>{v.card.displayName}</Link>
                   <div className="issuer">{v.card.issuer}</div>
                 </td>
                 <td className="r num">{usd(v.summary.annualFee)}</td>
@@ -209,7 +221,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               })}
             </tbody>
           </table>
-          <Link href="/points">How to spend them →</Link>
+          <Link href="/points/">How to spend them →</Link>
         </section>
       )}
     </>

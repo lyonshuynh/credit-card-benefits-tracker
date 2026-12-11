@@ -21,7 +21,7 @@ export const FREQUENCY_LABELS: Record<string, string> = {
   onetime: "One-time",
 };
 
-export function yearFromParam(v: string | string[] | undefined): number {
+export function yearFromParam(v: string | string[] | null | undefined): number {
   const now = new Date().getFullYear();
   const n = Number(Array.isArray(v) ? v[0] : v);
   return Number.isInteger(n) && n >= 2000 && n <= now + 1 ? n : now;

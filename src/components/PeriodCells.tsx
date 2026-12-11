@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { setUsage } from "@/app/actions";
+import { useData } from "./DataProvider";
 import type { BenefitPeriodState } from "@/lib/benefits";
 
 function money(n: number) {
@@ -21,15 +21,23 @@ export function PeriodCells({
   periods: BenefitPeriodState[];
   today: string;
 }) {
+  const { repo, reload } = useData();
   const [open, setOpen] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const active = open != null ? periods.find((p) => p.index === open) : undefined;
 
   const save = (amount: number) =>
     start(async () => {
-      await setUsage({ userCardId, benefitKey, year, period: open!, amount });
-      setOpen(null);
+      try {
+        await repo.setUsage({ user_card_id: userCardId, benefit_key: benefitKey, year, period: open!, amount: Math.max(0, amount) });
+        await reload();
+        setOpen(null);
+        setError(null);
+      } catch (e) {
+        setError((e as Error).message);
+      }
     });
 
   return (
@@ -56,20 +64,14 @@ export function PeriodCells({
           );
         })}
       </div>
+      {error && <div className="alert err" style={{ marginTop: 8 }}>{error}</div>}
       {active && (
         <div className="cell-editor">
           <small>{active.label}:</small>
           <button type="button" className="primary" disabled={pending} onClick={() => save(active.available)}>
             Used all {money(active.available)}
           </button>
-          <input
-            type="number"
-            min={0}
-            step="0.01"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            aria-label="Amount used"
-          />
+          <input type="number" min={0} step="0.01" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Amount used" />
           <button type="button" disabled={pending} onClick={() => save(Number(draft) || 0)}>
             Save amount
           </button>

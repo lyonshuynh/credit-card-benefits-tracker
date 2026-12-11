@@ -1,19 +1,33 @@
+"use client";
+
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
-import { listUserCards, programCppOverrides } from "@/lib/data";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { useData } from "@/components/DataProvider";
+import { ActionForm } from "@/components/ActionForm";
+import { listUserCards, programCppOverrides } from "@/lib/resolve";
+import { isGoal } from "@/lib/mutations";
 import { adviseProgram, GOAL_LABELS, type Holding } from "@/lib/advice";
 import type { Goal } from "@/lib/catalog/types";
 import { usd } from "@/lib/format";
-import { setProgramCpp } from "@/app/actions";
+import { setProgramCpp } from "@/lib/mutations";
 
 const EFFORT: Record<string, string> = { low: "Easy", medium: "Some effort", high: "Research needed" };
 
-export default async function PointsPage({ searchParams }: { searchParams: Promise<{ goal?: string }> }) {
-  const user = await requireUser();
-  const g = (await searchParams).goal;
-  const goal = (g && g in GOAL_LABELS ? g : user.goal in GOAL_LABELS ? user.goal : "economy_travel") as Goal;
-  const cards = listUserCards(user.id);
-  const overrides = programCppOverrides(user.id);
+export default function Page() {
+  return (
+    <Suspense>
+      <PointsPage />
+    </Suspense>
+  );
+}
+
+function PointsPage() {
+  const { data } = useData();
+  const g = useSearchParams().get("goal");
+  const goal: Goal = isGoal(g) ? g : data.profile.goal;
+  const cards = listUserCards(data);
+  const overrides = programCppOverrides(data);
 
   const holdings = new Map<string, Holding & { cards: typeof cards }>();
   for (const c of cards) {
@@ -44,7 +58,7 @@ export default async function PointsPage({ searchParams }: { searchParams: Promi
         <h3>What do you want from your points?</h3>
         <div className="inline">
           {(Object.keys(GOAL_LABELS) as Goal[]).map((k) => (
-            <Link key={k} href={`/points?goal=${k}`} className={`btn${k === goal ? " primary" : ""}`}>
+            <Link key={k} href={`/points/?goal=${k}`} className={`btn${k === goal ? " primary" : ""}`}>
               {GOAL_LABELS[k]}
             </Link>
           ))}
@@ -53,7 +67,7 @@ export default async function PointsPage({ searchParams }: { searchParams: Promi
 
       {!advice.length && (
         <p style={{ marginTop: 16 }}>
-          Add cards and enter balances in <Link href="/settings">Profile &amp; cards</Link>.
+          Add cards and enter balances in <Link href="/settings/">Profile &amp; cards</Link>.
         </p>
       )}
 
@@ -153,15 +167,13 @@ export default async function PointsPage({ searchParams }: { searchParams: Promi
                 ))}
               </ul>
             )}
-            <form action={setProgramCpp} className="inline" style={{ marginTop: 8 }}>
+            <ActionForm mutate={setProgramCpp} submitLabel="Save" submitClass="" className="inline" showOk={false}>
               <input type="hidden" name="programId" value={a.programId} />
               <label>
-                Your value for this program (¢/pt)
+                Your value for this program (¢/pt, blank = benchmark)
                 <input name="cpp" type="number" step="0.05" min={0} placeholder={String(a.cpp)} style={{ width: 140 }} />
               </label>
-              <button>Save</button>
-              <small>Blank resets to the benchmark.</small>
-            </form>
+            </ActionForm>
           </details>
         </section>
       ))}

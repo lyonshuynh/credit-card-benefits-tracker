@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/auth";
-import { cardYearViews } from "@/lib/data";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { useData } from "@/components/DataProvider";
+import { cardYearViews } from "@/lib/resolve";
 import { CATEGORY_LABELS } from "@/lib/benefits";
 import { FREQUENCY_LABELS, usd, yearFromParam } from "@/lib/format";
 import { getProgram } from "@/lib/catalog/programs";
@@ -9,20 +12,30 @@ import { YearPicker } from "@/components/YearPicker";
 import { Bar } from "@/components/Bar";
 import { PeriodCells } from "@/components/PeriodCells";
 import { ActionForm } from "@/components/ActionForm";
-import { addCustomBenefit, deleteCustomBenefit, setBenefitSetting, updatePoints } from "@/app/actions";
+import { addCustomBenefit, deleteCustomBenefit, setBenefitSetting, updatePoints } from "@/lib/mutations";
 
-export default async function CardPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ year?: string }>;
-}) {
-  const user = await requireUser();
-  const id = Number((await params).id);
-  const year = yearFromParam((await searchParams).year);
-  const view = cardYearViews(user.id, year).find((v) => v.card.id === id);
-  if (!view) notFound();
+export default function Page() {
+  return (
+    <Suspense>
+      <CardPage />
+    </Suspense>
+  );
+}
+
+const PERIOD_WORD: Record<string, string> = { monthly: "month", quarterly: "quarter", semiannual: "half" };
+
+function CardPage() {
+  const { data } = useData();
+  const params = useSearchParams();
+  const id = Number(params.get("id"));
+  const year = yearFromParam(params.get("year"));
+  const view = cardYearViews(data, year).find((v) => v.card.id === id);
+  if (!view)
+    return (
+      <p>
+        Card not found. <Link href="/cards/">Back to your cards</Link>
+      </p>
+    );
   const { card, states, summary } = view;
   const today = new Date().toISOString().slice(0, 10);
   const program = getProgram(card.programId);
@@ -35,7 +48,7 @@ export default async function CardPage({
           <h1>{card.displayName}</h1>
           {card.nickname && <small>{card.catalogName}</small>}
         </div>
-        <YearPicker year={year} basePath={`/cards/${card.id}`} />
+        <YearPicker year={year} basePath="/card/" extra={`id=${card.id}&`} />
       </div>
 
       <div className="grid kpis">
@@ -46,9 +59,7 @@ export default async function CardPage({
         <div className="panel kpi">
           <div className="label">Value counted</div>
           <div className="value">{usd(summary.includedValue)}</div>
-          {summary.faceValue > summary.includedValue && (
-            <div className="sub">{usd(summary.faceValue)} face value</div>
-          )}
+          {summary.faceValue > summary.includedValue && <div className="sub">{usd(summary.faceValue)} face value</div>}
         </div>
         <div className="panel kpi">
           <div className="label">Used</div>
@@ -68,8 +79,8 @@ export default async function CardPage({
       <section className="panel">
         <h2>Benefits</h2>
         <p className="muted" style={{ fontSize: "0.85rem" }}>
-          Click a period to log usage. The outlined cell is the current period. Use “Adjust” to exclude benefits you won’t use
-          or change a value (e.g. what a companion certificate is worth to you).
+          Click a period to log usage. The outlined cell is the current period. Use “Adjust” to exclude benefits you won’t use or
+          change a value (e.g. what a companion certificate is worth to you).
         </p>
         {!states.length && <p>No benefits on this card yet. Add your own below.</p>}
         {states.map((s) => {
@@ -107,25 +118,23 @@ export default async function CardPage({
               <PeriodCells userCardId={card.id} benefitKey={b.key} year={year} periods={s.periods} today={today} />
               <details style={{ marginTop: 8 }}>
                 <summary>Adjust</summary>
-                <form action={setBenefitSetting} className="inline">
+                <ActionForm mutate={setBenefitSetting} submitLabel="Save" submitClass="" className="inline" showOk={false}>
                   <input type="hidden" name="userCardId" value={card.id} />
                   <input type="hidden" name="benefitKey" value={b.key} />
                   <label className="check">
                     <input type="checkbox" name="included" defaultChecked={b.included} /> Count this benefit
                   </label>
                   <label>
-                    Value per {b.frequency === "monthly" ? "month" : b.frequency === "quarterly" ? "quarter" : b.frequency === "semiannual" ? "half" : "period"} ($)
+                    Value per {PERIOD_WORD[b.frequency] ?? "period"} ($)
                     <input name="amount" type="number" step="0.01" min={0} placeholder={String(b.amount)} style={{ width: 120 }} />
                   </label>
-                  <button>Save</button>
-                </form>
+                </ActionForm>
                 <small>Leave value blank to use the default.</small>
                 {b.custom && (
-                  <form action={deleteCustomBenefit} style={{ marginTop: 8 }}>
+                  <ActionForm mutate={deleteCustomBenefit} submitLabel="Delete custom benefit" submitClass="danger" showOk={false}>
                     <input type="hidden" name="userCardId" value={card.id} />
                     <input type="hidden" name="benefitKey" value={b.key} />
-                    <button className="danger">Delete custom benefit</button>
-                  </form>
+                  </ActionForm>
                 )}
               </details>
             </div>
@@ -139,7 +148,7 @@ export default async function CardPage({
           <p className="muted" style={{ fontSize: "0.85rem" }}>
             For targeted offers, retention credits, or anything missing from the catalog.
           </p>
-          <ActionForm action={addCustomBenefit} submitLabel="Add benefit">
+          <ActionForm mutate={addCustomBenefit} submitLabel="Add benefit">
             <input type="hidden" name="userCardId" value={card.id} />
             <label>
               Name
@@ -180,16 +189,15 @@ export default async function CardPage({
 
         <section className="panel">
           <h2>Points on this card</h2>
-          <form action={updatePoints} className="inline">
+          <ActionForm mutate={updatePoints} submitLabel="Update" submitClass="" className="inline">
             <input type="hidden" name="userCardId" value={card.id} />
             <label style={{ flex: 1 }}>
               {program.name} balance
               <input name="pointsBalance" type="number" min={0} defaultValue={card.pointsBalance} />
             </label>
-            <button>Update</button>
-          </form>
+          </ActionForm>
           <p style={{ marginTop: 8 }}>
-            <Link href="/points">See redemption advice →</Link>
+            <Link href="/points/">See redemption advice →</Link>
           </p>
           {card.earning.length > 0 && (
             <>

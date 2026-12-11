@@ -1,27 +1,36 @@
-import Link from "next/link";
-import { requireUser } from "@/lib/auth";
-import { logout } from "@/app/actions";
+"use client";
 
-export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser();
+import Link from "next/link";
+import { DataProvider, useData } from "@/components/DataProvider";
+
+function TopBar() {
+  const { repo, session, data } = useData();
+  return (
+    <header className="topbar">
+      <Link href="/dashboard/" className="brand">
+        Card Benefits
+      </Link>
+      <nav className="nav">
+        <Link href="/dashboard/">Dashboard</Link>
+        <Link href="/cards/">Track usage</Link>
+        <Link href="/points/">Points advice</Link>
+        <Link href="/settings/">Profile &amp; cards</Link>
+      </nav>
+      <small className="muted">{data.profile.name || session.email}</small>
+      <button className="link" onClick={() => repo.signOut()}>
+        Log out
+      </button>
+    </header>
+  );
+}
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="shell">
-      <header className="topbar">
-        <Link href="/dashboard" className="brand">
-          Card Benefits
-        </Link>
-        <nav className="nav">
-          <Link href="/dashboard">Dashboard</Link>
-          <Link href="/cards">Track usage</Link>
-          <Link href="/points">Points advice</Link>
-          <Link href="/settings">Profile &amp; cards</Link>
-        </nav>
-        <small className="muted">{user.name || user.email}</small>
-        <form action={logout}>
-          <button className="link">Log out</button>
-        </form>
-      </header>
-      {children}
+      <DataProvider>
+        <TopBar />
+        {children}
+      </DataProvider>
     </div>
   );
 }
