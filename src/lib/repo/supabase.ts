@@ -48,6 +48,13 @@ export function supabaseRepo(url: string, anonKey: string): Repo {
       await sb.from("profiles").upsert({ user_id: data.session.user.id, name });
       return {};
     },
+    async signInWithGoogle(): Promise<AuthResult> {
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin + (process.env.NEXT_PUBLIC_BASE_PATH ?? "") + "/dashboard/" },
+      });
+      return error ? { error: error.message } : {};
+    },
     async signOut() {
       await sb.auth.signOut();
     },
