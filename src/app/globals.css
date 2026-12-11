@@ -187,7 +187,7 @@ ul.plain li { margin-bottom: 4px; }
 .reset-item.done .name, .reset-item.done .amt { color: var(--muted); text-decoration: line-through; }
 .reset-item:hover .name { color: var(--accent); }
 
-.cardrow { display: grid; grid-template-columns: minmax(170px, 2fr) 3fr minmax(140px, 1fr) 84px; gap: 24px; align-items: center; padding: 20px 0; border-top: 1px solid var(--line); }
+.cardrow { display: grid; grid-template-columns: minmax(260px, 2.6fr) 2.4fr minmax(140px, 1fr) 84px; gap: 24px; align-items: center; padding: 20px 0; border-top: 1px solid var(--line); }
 .cardrow:first-of-type { border-top-color: var(--line-strong); }
 .cardrow:last-child { border-bottom: 1px solid var(--line); }
 .cardrow .name { font-family: var(--serif); font-size: 1.35rem; text-decoration: none; }
@@ -214,3 +214,7 @@ ul.plain li { margin-bottom: 4px; }
   .reset-item .what { justify-content: space-between; }
   .resets .when b { font-size: 2rem; }
 }
+
+/* Card drawings */
+.card-art { position: relative; display: inline-block; flex: none; vertical-align: middle; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.with-art { display: flex; align-items: center; gap: 14px; min-width: 0; }

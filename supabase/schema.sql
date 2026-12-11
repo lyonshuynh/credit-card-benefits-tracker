@@ -18,6 +18,7 @@ create table if not exists public.user_cards (
   fee_override numeric,
   program_override text,
   points_balance bigint not null default 0 check (points_balance >= 0),
+  image_data text check (image_data is null or (image_data like 'data:image/jpeg;base64,%' and length(image_data) < 300000)),
   anniversary_mmdd text check (anniversary_mmdd is null or anniversary_mmdd ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'),
   created_at timestamptz not null default now()
 );

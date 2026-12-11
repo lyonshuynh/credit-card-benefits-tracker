@@ -29,6 +29,8 @@ export interface UserCard {
   isCustom: boolean;
   /** First day of the card's anniversary benefit year, if set. */
   anniversary: MonthDay | null;
+  /** The user's own photo of this card, if added. */
+  image: string | null;
   benefits: ResolvedBenefit[];
 }
 
@@ -106,6 +108,7 @@ export function resolveCard(row: CardRow, data: UserData): UserCard {
     sourceNote: def?.sourceNote,
     isCustom: !def,
     anniversary,
+    image: row.image_data ?? null,
     benefits: [...catalogBenefits, ...customBenefits],
   };
 }

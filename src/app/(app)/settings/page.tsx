@@ -11,6 +11,8 @@ import { GOAL_LABELS } from "@/lib/advice";
 import { usd } from "@/lib/format";
 import { ActionForm } from "@/components/ActionForm";
 import { MonthDayPicker } from "@/components/MonthDayPicker";
+import { CardArt } from "@/components/CardArt";
+import { CardPhotoInput } from "@/components/CardPhotoInput";
 import { endFromStart, labelMd } from "@/lib/dates";
 import { addCard, changePassword, removeCard, updateCard, updateProfile } from "@/lib/mutations";
 
@@ -48,7 +50,8 @@ function SettingsPage() {
           {cards.map((c) => (
             <details key={c.id} className="benefit">
               <summary>
-                <strong style={{ color: "var(--ink)" }}>{c.displayName}</strong>{" "}
+                <CardArt cardId={c.cardId} seed={c.id} image={c.image} width={34} />{" "}
+                <strong style={{ color: "var(--ink)", marginLeft: 8 }}>{c.displayName}</strong>{" "}
                 <small>
                   {c.issuer} · {usd(c.annualFee)} fee
                   {c.anniversary && ` · anniversary credits expire ${labelMd(endFromStart(c.anniversary))}`}
@@ -100,6 +103,9 @@ function SettingsPage() {
                   </label>
                 )}
               </ActionForm>
+              <div style={{ marginTop: 14 }}>
+                <CardPhotoInput userCardId={c.id} hasImage={Boolean(c.image)} />
+              </div>
               <div className="inline" style={{ marginTop: 8 }}>
                 <Link href={`/card/?id=${c.id}`} className="btn">
                   Track benefits

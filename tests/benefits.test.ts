@@ -151,3 +151,11 @@ describe("perks and Bilt Cash redemptions", () => {
     }
   });
 });
+
+describe("card art", () => {
+  it("has a distinct colour for every catalog card", async () => {
+    const { cardColor } = await import("@/lib/cardColors");
+    const fallback = cardColor("not-a-card");
+    for (const c of CARDS) expect(cardColor(c.id)).not.toBe(fallback);
+  });
+});

@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useData } from "@/components/DataProvider";
 import { ActionForm } from "@/components/ActionForm";
+import { CardArt } from "@/components/CardArt";
 import { listUserCards, programCppOverrides } from "@/lib/resolve";
 import { isGoal } from "@/lib/mutations";
 import { adviseProgram, GOAL_LABELS, type Holding } from "@/lib/advice";
@@ -77,7 +78,12 @@ function PointsPage() {
             <div>
               <h2 style={{ marginBottom: 0 }}>{a.programName}</h2>
               <small>
-                {h.cards.map((c) => `${c.displayName}: ${c.pointsBalance.toLocaleString()}`).join(" · ")}
+                {h.cards.map((c) => (
+                  <span key={c.id} style={{ display: "inline-flex", alignItems: "center", gap: 6, marginRight: 14 }}>
+                    <CardArt cardId={c.cardId} seed={c.id} image={c.image} width={22} />
+                    {c.displayName}: {c.pointsBalance.toLocaleString()}
+                  </span>
+                ))}
               </small>
             </div>
             <div style={{ textAlign: "right" }}>
