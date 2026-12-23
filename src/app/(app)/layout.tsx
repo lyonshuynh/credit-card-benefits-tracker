@@ -6,6 +6,7 @@ import { DataProvider, useData } from "@/components/DataProvider";
 
 const NAV = [
   { href: "/dashboard/", label: "Overview" },
+  { href: "/guide/", label: "Which card" },
   { href: "/cards/", label: "Track usage", also: ["/card/"] },
   { href: "/perks/", label: "Travel perks" },
   { href: "/points/", label: "Points" },
