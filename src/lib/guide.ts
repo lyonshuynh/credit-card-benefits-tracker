@@ -12,17 +12,47 @@ export interface Scenario {
   /** Only shown when one of the user's cards has one of these categories. */
   onlyIf?: EarnCat[];
   hint?: string;
+  /** When the best card by points isn't always the right one: shown if the user holds one of `cardIds`. */
+  instead?: { cardIds: string[]; when: string };
 }
 
 export const SCENARIOS: Scenario[] = [
   { key: "dining", label: "Dining out", cats: ["dining", "everything"] },
   { key: "groceries", label: "Groceries", cats: ["groceries", "everything"], hint: "Supermarkets; warehouse clubs and superstores usually don't count." },
   { key: "gas", label: "Gas and EV charging", cats: ["gas", "everything"] },
-  { key: "flights-delta", label: "Delta flights", cats: ["flights-delta", "flights", "everything"], onlyIf: ["flights-delta"], hint: "Paying with a Delta card also earns MQDs and keeps the free checked bag; neither is counted here." },
-  { key: "flights-frontier", label: "Frontier flights", cats: ["flights-frontier", "flights", "everything"], onlyIf: ["flights-frontier"], hint: "The Frontier card also counts toward its flight voucher and status; not counted here." },
+  {
+    key: "flights-delta",
+    label: "Delta flights",
+    cats: ["flights-delta", "flights", "everything"],
+    onlyIf: ["flights-delta"],
+    instead: {
+      cardIds: ["delta-reserve"],
+      when:
+        "you're checking bags and don't already get them free through Medallion status. Some of Delta's terms tie the free first bag (and second bag on domestic flights) to tickets booked with the card, so it's the safe choice, and a round-trip bag fee usually outweighs the extra points on a domestic fare. Booking with the Reserve also opens Centurion and Escape lounges when flying Delta.",
+    },
+  },
+  {
+    key: "flights-frontier",
+    label: "Frontier flights",
+    cats: ["flights-frontier", "flights", "everything"],
+    onlyIf: ["flights-frontier"],
+    instead: {
+      cardIds: ["frontier-world-mastercard"],
+      when: "you're close to the $2,500 card-year spend for the $100 flight voucher, or chasing Frontier status points from card spend.",
+    },
+  },
   { key: "flights", label: "Flights booked with the airline", cats: ["flights", "other-travel", "everything"] },
   { key: "flights-portal", label: "Flights booked through a card's travel site", cats: ["flights-portal", "flights", "other-travel", "everything"], hint: "Portal fares can differ from the airline's own price; compare first." },
-  { key: "hotels-marriott", label: "Marriott stays", cats: ["hotels-marriott", "hotels", "other-travel", "everything"], onlyIf: ["hotels-marriott"], hint: "A Marriott card also earns elite night credits, which aren't counted here." },
+  {
+    key: "hotels-marriott",
+    label: "Marriott stays",
+    cats: ["hotels-marriott", "hotels", "other-travel", "everything"],
+    onlyIf: ["hotels-marriott"],
+    instead: {
+      cardIds: ["marriott-brilliant", "marriott-bevy", "marriott-business-amex", "marriott-boundless", "marriott-bountiful", "marriott-bold"],
+      when: "you're working toward a Bevy or Bountiful free night ($15k spend) or the Boundless Gold status threshold, where every dollar on the Marriott card counts.",
+    },
+  },
   { key: "hotels", label: "Hotels booked directly", cats: ["hotels", "other-travel", "everything"] },
   { key: "hotels-portal", label: "Hotels booked through a card's travel site", cats: ["hotels-portal", "hotels", "other-travel", "everything"], hint: "Portal bookings usually don't earn hotel loyalty points or elite perks." },
   { key: "car-rental", label: "Car rentals", cats: ["car-rental-portal", "car-rental", "other-travel", "everything"] },
@@ -48,6 +78,8 @@ export interface GuideRow {
   scenario: Scenario;
   best?: Pick;
   runnerUp?: Pick;
+  /** The user's card to switch to in the situation described by `scenario.instead`, if it isn't already the best. */
+  instead?: { card: UserCard; when: string };
 }
 
 export function cppFor(card: UserCard, overrides: Record<string, number>): number {
@@ -77,7 +109,9 @@ export function buildGuide(cards: UserCard[], overrides: Record<string, number>)
     const best = picks[0];
     // Runner-up must be a different card (and not just a duplicate of the same product).
     const runnerUp = picks.find((p) => p.card.cardId !== best?.card.cardId);
-    return { scenario, best, runnerUp };
+    const alt = scenario.instead && cards.find((c) => scenario.instead!.cardIds.includes(c.cardId));
+    const instead = alt && alt.cardId !== best?.card.cardId ? { card: alt, when: scenario.instead!.when } : undefined;
+    return { scenario, best, runnerUp, instead };
   });
 }
 

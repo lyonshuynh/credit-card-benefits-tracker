@@ -70,7 +70,7 @@ export default function GuidePage() {
       <section>
         <h2 style={{ marginBottom: 16 }}>Everyday spending and travel</h2>
         <div>
-          {rows.map(({ scenario, best, runnerUp }) => (
+          {rows.map(({ scenario, best, runnerUp, instead }) => (
             <div
               key={scenario.key}
               className="guide-row"
@@ -97,6 +97,14 @@ export default function GuidePage() {
                   </>
                 ) : null}
               </div>
+              {instead && (
+                <div className="guide-instead">
+                  <CardArt cardId={instead.card.cardId} seed={instead.card.id} image={instead.card.image} width={34} />
+                  <p>
+                    <strong>Pay with {instead.card.displayName} instead</strong> when {instead.when}
+                  </p>
+                </div>
+              )}
             </div>
           ))}
         </div>

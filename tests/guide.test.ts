@@ -54,3 +54,18 @@ describe("card guide", () => {
     expect(t.find((x) => x.label.startsWith("Primary rental"))?.cards.map((c) => c.cardId)).toEqual(["chase-sapphire-preferred"]);
   });
 });
+
+describe("when to switch cards", () => {
+  it("tells you to use the Delta card for checked bags when it isn't the points winner", () => {
+    const g = buildGuide(cards(["amex-platinum", "delta-reserve"]), {});
+    const row = g.find((r) => r.scenario.key === "flights-delta")!;
+    expect(row.best?.card.cardId).toBe("amex-platinum");
+    expect(row.instead?.card.cardId).toBe("delta-reserve");
+    expect(row.instead?.when).toMatch(/bags/);
+  });
+
+  it("shows no switch note when the co-brand card already wins", () => {
+    const g = buildGuide(cards(["delta-reserve"]), {});
+    expect(g.find((r) => r.scenario.key === "flights-delta")!.instead).toBeUndefined();
+  });
+});
