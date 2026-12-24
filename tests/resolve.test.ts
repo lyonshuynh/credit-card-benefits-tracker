@@ -81,3 +81,37 @@ describe("repo + resolve", () => {
     expect((await updateCard(repo, fd({ userCardId: String(id), annivEndMonth: "2", annivEndDay: "30" })))?.error).toBeTruthy();
   });
 });
+
+describe("counted benefits (Sky Club visits)", () => {
+  it("values visits remaining and resets on the Medallion Year", async () => {
+    const repo = memoryRepo(store());
+    await repo.signUp("a@example.com", "password1234", "A");
+    await addCard(repo, fd({ cardId: "delta-reserve" }));
+    let data = await repo.loadAll();
+    const id = data.cards[0].id;
+
+    let visits = cardYearViews(data, 2026)[0].states.find((s) => s.benefit.key === "sky-club-visits")!;
+    expect([visits.start, visits.end]).toEqual(["2026-02-01", "2027-01-31"]);
+    expect(visits.available).toBe(750); // 15 x $50
+    expect(visits.benefit.resetSource).toBe("program");
+
+    // "11 visits remaining" -> 4 used, stored as units.
+    await repo.setUsage({ user_card_id: id, benefit_key: "sky-club-visits", year: 2026, period: 0, amount: 4 });
+    data = await repo.loadAll();
+    visits = cardYearViews(data, 2026)[0].states.find((s) => s.benefit.key === "sky-club-visits")!;
+    expect(visits.used).toBe(200);
+    expect(visits.remaining).toBe(550);
+
+    // Changing the value per visit re-values the same usage.
+    await setBenefitSetting(repo, fd({ userCardId: String(id), benefitKey: "sky-club-visits", included: "on", amount: "40" }));
+    data = await repo.loadAll();
+    visits = cardYearViews(data, 2026)[0].states.find((s) => s.benefit.key === "sky-club-visits")!;
+    expect([visits.available, visits.used]).toEqual([600, 160]);
+
+    // Reset checklist on Dec 23, 2026: live period, 11 visits left, ticking stores the unit count.
+    const now = currentPeriodStates(data, new Date(Date.UTC(2026, 11, 23)))[0].states;
+    const { expiringNow } = await import("@/lib/benefits");
+    const item = expiringNow(now, new Date(Date.UTC(2026, 11, 23))).find((i) => i.benefitKey === "sky-club-visits")!;
+    expect([item.unitsLeft, item.fullRaw, item.usedRaw, item.end]).toEqual([11, 15, 4, "2027-01-31"]);
+  });
+});

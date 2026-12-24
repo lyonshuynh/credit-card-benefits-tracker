@@ -11,6 +11,7 @@ import { getProgram } from "@/lib/catalog/programs";
 import { YearPicker } from "@/components/YearPicker";
 import { Bar } from "@/components/Bar";
 import { PeriodCells } from "@/components/PeriodCells";
+import { UnitCounter } from "@/components/UnitCounter";
 import { CardArt } from "@/components/CardArt";
 import { ActionForm } from "@/components/ActionForm";
 import { addCustomBenefit, deleteCustomBenefit, setBenefitSetting, updatePoints } from "@/lib/mutations";
@@ -141,7 +142,20 @@ function CardPage() {
                   </div>
                 </div>
               </div>
-              <PeriodCells userCardId={card.id} benefitKey={b.key} year={year} periods={s.periods} today={today} />
+              {b.unit ? (
+                <UnitCounter
+                  key={`${b.key}-${year}-${s.periods[0].usedRaw}`}
+                  userCardId={card.id}
+                  benefitKey={b.key}
+                  year={year}
+                  period={s.periods[0]}
+                  count={b.unit.count}
+                  valuePer={b.amount}
+                  plural={b.unit.plural}
+                />
+              ) : (
+                <PeriodCells userCardId={card.id} benefitKey={b.key} year={year} periods={s.periods} today={today} />
+              )}
               <details style={{ marginTop: 8 }}>
                 <summary>Adjust</summary>
                 <ActionForm mutate={setBenefitSetting} submitLabel="Save" submitClass="" className="inline" showOk={false}>
@@ -151,20 +165,22 @@ function CardPage() {
                     <input type="checkbox" name="included" defaultChecked={b.included} /> Count this benefit
                   </label>
                   <label>
-                    Value per {PERIOD_WORD[b.frequency] ?? "period"} ($)
+                    Value per {b.unit ? b.unit.singular : PERIOD_WORD[b.frequency] ?? "period"} ($)
                     <input name="amount" type="number" step="0.01" min={0} placeholder={String(b.amount)} style={{ width: 120 }} />
                   </label>
                   <label>
                     Benefit year
                     <select name="resetMode" defaultValue={b.resetSource === "custom" ? "custom" : "default"} style={{ width: 230 }}>
                       <option value="default">
-                        {b.cardmemberYear
+                        {b.defaultReset
+                          ? `${b.defaultReset.label} (expires ${labelMd(endFromStart(b.reset))})`
+                          : b.cardmemberYear
                           ? card.anniversary
                             ? `Card anniversary (expires ${labelMd(endFromStart(card.anniversary))})`
                             : "Card anniversary (not set yet)"
                           : "Calendar year (expires Dec 31)"}
                       </option>
-                      {b.cardmemberYear && <option value="calendar">Calendar year (expires Dec 31)</option>}
+                      {(b.cardmemberYear || b.defaultReset) && <option value="calendar">Calendar year (expires Dec 31)</option>}
                       <option value="custom">Expires on a specific date…</option>
                     </select>
                   </label>
