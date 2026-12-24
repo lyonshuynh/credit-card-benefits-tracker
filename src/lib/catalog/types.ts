@@ -42,6 +42,13 @@ export interface BenefitDef {
   estimatedValue?: boolean;
   /** You pay for this with another currency (e.g. Bilt Cash), so counting it would double count that currency. */
   fundedBy?: "bilt-cash";
+  /**
+   * Counted benefits (lounge visits, guest passes): `count` units per period, each worth `amount` dollars.
+   * Usage for these is stored as units used, not dollars.
+   */
+  unit?: { singular: string; plural: string; count: number };
+  /** Reset date when the benefit follows a program year rather than Jan 1, e.g. Delta's Medallion Year ("02-01"). */
+  defaultReset?: { mmdd: string; label: string };
 }
 
 export interface CardDef {

@@ -68,6 +68,7 @@ export function periodActive(b: BenefitDef, p: Period): boolean {
 }
 
 export function amountForPeriod(b: BenefitDef, index: number): number {
+  if (b.unit) return round(b.amount * b.unit.count);
   return b.periodAmounts?.[index] ?? b.amount;
 }
 
@@ -78,7 +79,7 @@ export interface ResolvedBenefit extends BenefitDef {
   /** First day of the benefit year. Jan 1 = calendar year. */
   reset: MonthDay;
   /** Where `reset` came from, for display. */
-  resetSource: "calendar" | "anniversary" | "custom";
+  resetSource: "calendar" | "anniversary" | "custom" | "program";
   /** Anniversary-based benefit on a card with no anniversary set yet. */
   needsAnniversary?: boolean;
 }
@@ -88,6 +89,9 @@ export interface BenefitPeriodState {
   label: string;
   available: number;
   used: number;
+  /** What's stored: dollars, or units for counted benefits. */
+  usedRaw: number;
+  usedUnits?: number;
   active: boolean;
   start: string;
   end: string;
@@ -111,12 +115,17 @@ export function benefitYearState(b: ResolvedBenefit, year: number, usage: UsageM
   const periods = periodsFor(b.frequency, year, b.reset).map((p) => {
     const active = periodActive(b, p);
     const available = active ? amountForPeriod(b, p.index) : 0;
-    const used = usage[b.key]?.[p.index] ?? 0;
+    const raw = usage[b.key]?.[p.index] ?? 0;
+    // Counted benefits store units used; convert to dollars at the current value per unit.
+    const usedUnits = b.unit ? Math.min(raw, b.unit.count) : undefined;
+    const used = b.unit ? round(usedUnits! * b.amount) : raw;
     return {
       index: p.index,
       label: p.label,
       available,
       used,
+      usedRaw: raw,
+      usedUnits,
       active,
       start: isoDate(p.start),
       end: isoDate(p.end),
@@ -181,6 +190,12 @@ export interface ExpiringItem {
   available: number;
   used: number;
   remaining: number;
+  /** Stored value meaning "fully used" (dollars, or the unit count). */
+  fullRaw: number;
+  /** Stored value before any change (dollars, or units). */
+  usedRaw: number;
+  unitsLeft?: number;
+  unitLabel?: string;
   end: string;
   daysLeft: number;
 }
@@ -197,7 +212,11 @@ export function expiringNow(states: BenefitYearState[], today: Date): ExpiringIt
       if (remaining <= 0) continue;
       const end = new Date(p.end + "T00:00:00Z");
       const daysLeft = Math.round((end.getTime() - Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())) / 86400000);
-      out.push({ benefitKey: s.benefit.key, year: s.year, benefitName: s.benefit.name, periodLabel: p.label, periodIndex: p.index, available: p.available, used: p.used, remaining, end: p.end, daysLeft });
+      out.push({ benefitKey: s.benefit.key, year: s.year, benefitName: s.benefit.name, periodLabel: p.label, periodIndex: p.index, available: p.available, used: p.used, remaining,
+        fullRaw: s.benefit.unit ? s.benefit.unit.count : p.available,
+        usedRaw: p.usedRaw,
+        unitsLeft: s.benefit.unit ? s.benefit.unit.count - (p.usedUnits ?? 0) : undefined,
+        unitLabel: s.benefit.unit ? (s.benefit.unit.count - (p.usedUnits ?? 0) === 1 ? s.benefit.unit.singular : s.benefit.unit.plural) : undefined, end: p.end, daysLeft });
     }
   }
   return out.sort((a, b) => a.daysLeft - b.daysLeft || b.remaining - a.remaining);

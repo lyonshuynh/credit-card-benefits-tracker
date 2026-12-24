@@ -103,7 +103,7 @@ export const CARDS: CardDef[] = [
     verifiedAt: "2026-12-10",
     earning: ["3x Delta purchases", "1x everything else", "1 MQD per $10 spent"],
     perks: [
-      "Delta Sky Club: 15 visits per Medallion Year when flying Delta (unlimited after $75k annual spend), plus 4 guest passes",
+      "Delta Sky Club when flying Delta: visits are tracked as a benefit above (unlimited after $75k annual spend)",
       "Centurion Lounge, Sidecar and Escape Lounge access when flying Delta",
       "$2,500 MQD Headstart each Medallion Qualification Year",
       "First checked bag free (second free on domestic Delta flights)",
@@ -115,6 +115,8 @@ export const CARDS: CardDef[] = [
     benefits: [
       { key: "resy", name: "Resy credit", amount: 20, frequency: "monthly", category: "dining", enrollmentRequired: true },
       { key: "rideshare", name: "Rideshare credit", amount: 10, frequency: "monthly", category: "rideshare", enrollmentRequired: true, description: "U.S. rideshare purchases with select providers." },
+      { key: "sky-club-visits", name: "Delta Sky Club visits", amount: 50, unit: { singular: "visit", plural: "visits", count: 15 }, frequency: "annual", category: "travel", estimatedValue: true, defaultReset: { mmdd: "02-01", label: "Medallion Year" }, description: "15 visits per Medallion Year (Feb 1 – Jan 31) when flying Delta same-day; a visit is 24 hours of access. Valued at $50, what Delta charges Reserve members for each extra visit. Unlimited after $75k calendar-year spend." },
+      { key: "sky-club-guest-passes", name: "Sky Club guest passes", amount: 50, unit: { singular: "pass", plural: "passes", count: 4 }, frequency: "annual", category: "travel", estimatedValue: true, defaultReset: { mmdd: "02-01", label: "Medallion Year" }, description: "4 one-time guest passes per Medallion Year (basic cardmember). Valued at the $50 per-guest fee." },
       { key: "delta-stays", name: "Delta Stays credit", amount: 200, frequency: "annual", category: "hotel", description: "Prepaid hotels or vacation rentals via delta.com/stays." },
       { key: "companion", name: "Companion certificate", amount: 300, frequency: "annual", category: "airline", cardmemberYear: true, estimatedValue: true, description: "After each renewal: First, Comfort+ or Main round trip in the U.S., Mexico, Caribbean, Central America. You pay $22–$250 taxes. Value is a placeholder; set it to the fare you'd save." },
       { key: "global-entry", name: "Global Entry / TSA PreCheck credit", amount: 120, frequency: "multiyear", everyYears: 4, category: "travel", defaultExcluded: true },

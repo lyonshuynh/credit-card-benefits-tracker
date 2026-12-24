@@ -42,7 +42,7 @@ export function BeforeItResets({ items }: { items: ResetItem[] }) {
           benefit_key: it.benefitKey,
           year: it.year,
           period: it.periodIndex,
-          amount: checked ? it.available : it.used,
+          amount: checked ? it.fullRaw : it.usedRaw,
         });
         setDone((d) => {
           const n = { ...d };
@@ -95,7 +95,14 @@ export function BeforeItResets({ items }: { items: ResetItem[] }) {
                     )}{" "}
                     <span className="card">· {it.cardName}</span>
                   </span>
-                  <span className="amt">{usd(isDone ? it.available - it.used : it.remaining)}</span>
+                  <span className="amt">
+                    {it.unitsLeft != null && !isDone && (
+                      <span className="card" style={{ marginRight: 8 }}>
+                        {it.unitsLeft} {it.unitLabel} left ·
+                      </span>
+                    )}
+                    {usd(isDone ? it.available - it.used : it.remaining)}
+                  </span>
                 </span>
               </label>
             </li>

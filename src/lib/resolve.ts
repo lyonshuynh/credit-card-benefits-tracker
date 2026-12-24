@@ -35,12 +35,14 @@ export interface UserCard {
 }
 
 function resolveReset(
-  b: Pick<BenefitDef, "cardmemberYear">,
+  b: Pick<BenefitDef, "cardmemberYear" | "defaultReset">,
   override: string | null | undefined,
   anniversary: MonthDay | null,
 ): Pick<ResolvedBenefit, "reset" | "resetSource" | "needsAnniversary"> {
   const custom = parseMmdd(override);
   if (custom) return { reset: custom, resetSource: custom.month === 0 && custom.day === 1 ? "calendar" : "custom" };
+  const program = parseMmdd(b.defaultReset?.mmdd);
+  if (program) return { reset: program, resetSource: "program" };
   if (b.cardmemberYear) {
     if (anniversary) return { reset: anniversary, resetSource: "anniversary" };
     return { reset: JAN_1, resetSource: "calendar", needsAnniversary: true };
