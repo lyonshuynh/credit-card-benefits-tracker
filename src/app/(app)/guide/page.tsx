@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useData } from "@/components/DataProvider";
 import { CardArt } from "@/components/CardArt";
+import { CategoryIcon, SCENARIO_ICONS } from "@/components/CategoryIcon";
 import { listUserCards, programCppOverrides } from "@/lib/resolve";
 import { buildGuide, creditTips, protectionTips, type Pick } from "@/lib/guide";
 import { CATEGORY_LABELS } from "@/lib/benefits";
@@ -67,17 +68,28 @@ export default function GuidePage() {
         </p>
       </section>
 
+      <nav className="jump" aria-label="Jump to a category">
+        {rows.map(({ scenario, best }) => (
+          <a key={scenario.key} href={`#cat-${scenario.key}`} title={best ? `${scenario.label}: ${best.card.displayName}` : scenario.label}>
+            <CategoryIcon name={SCENARIO_ICONS[scenario.key]} size={18} />
+            <span>{scenario.label.replace(" booked with the airline", "").replace(" booked directly", "").replace(" booked through a card's travel site", " (portal)")}</span>
+          </a>
+        ))}
+      </nav>
+
       <section>
         <h2 style={{ marginBottom: 16 }}>Everyday spending and travel</h2>
         <div>
           {rows.map(({ scenario, best, runnerUp, instead }) => (
-            <div
-              key={scenario.key}
-              className="guide-row"
-            >
-              <div>
-                <div style={{ fontWeight: 500 }}>{scenario.label}</div>
-                {scenario.hint && <small style={{ display: "block", maxWidth: 260 }}>{scenario.hint}</small>}
+            <div key={scenario.key} id={`cat-${scenario.key}`} className="guide-row">
+              <div className="guide-cat">
+                <span className="guide-icon">
+                  <CategoryIcon name={SCENARIO_ICONS[scenario.key]} />
+                </span>
+                <div>
+                  <div style={{ fontWeight: 500 }}>{scenario.label}</div>
+                  {scenario.hint && <small style={{ display: "block", maxWidth: 240 }}>{scenario.hint}</small>}
+                </div>
               </div>
               <div>{best ? <PickCell p={best} /> : <span className="muted">None of your cards earns extra here.</span>}</div>
               <div>
